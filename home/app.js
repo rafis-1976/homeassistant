@@ -16,8 +16,8 @@ const CONFIG = {
     MAX_PAGES:    10
   },
   TIENE_BATERIA: false,
-  TIENE_SOLAR: false,       // ⬅️ NUEVO: no hay instalación fotovoltaica
-  TIENE_COCHE: false,       // ⬅️ NUEVO: no hay coche eléctrico
+  TIENE_SOLAR: false,
+  TIENE_COCHE: false,
   COCHE_MAX: 11
 };
 
@@ -42,7 +42,7 @@ const fmtW = kw => Math.round((kw||0)*1000) + ' W';
 /* ============================================================
    SERIES VISIBLES
    ============================================================ */
-const SERIES_DEFAULT = { 'solar':true, 'casa':true, 'coche':true, 'venta':true };
+const SERIES_DEFAULT = { 'solar':false, 'casa':true, 'coche':false, 'venta':false };
 
 const Series = (function(){
   let estado = {...SERIES_DEFAULT};
@@ -228,7 +228,7 @@ function toggleClass(id,c,v){const e=$(id);if(e)e.classList.toggle(c,v)}
    OCULTAR SECCIONES QUE NO APLICAN
    ============================================================ */
 function aplicarVisibilidadSecciones(){
-  // --- Solar / Fronius ---
+  // --- Solar / Fronius (ocultar SOLO lo que es solar, NO la gráfica) ---
   if(!CONFIG.TIENE_SOLAR){
     // Ocultar nodos del SVG
     ['n-solar','n-fronius','g-sobrante'].forEach(id=>{
@@ -255,23 +255,34 @@ function aplicarVisibilidadSecciones(){
       if(el.querySelector('#fron-prod')) el.style.display='none';
     });
 
-    // Ocultar gráfica detallada de balance
-    const chartCard = document.querySelector('.chart-det-card');
-    if(chartCard){
-      chartCard.style.display='none';
-      const titulo = chartCard.previousElementSibling;
-      if(titulo && titulo.classList.contains('section-title')) titulo.style.display='none';
-    }
+    // 🔧 FIX GRÁFICO: NO ocultar chart-det-card, se muestra igual
 
-    // Ocultar las series de solar y venta de los botones
+    // Ocultar series de solar y venta de los botones
     document.querySelectorAll('.serie-btn[data-serie="solar"]').forEach(b=>b.style.display='none');
     document.querySelectorAll('.serie-btn[data-serie="venta"]').forEach(b=>b.style.display='none');
 
-    // Actualizar Series para que no cuenten
-    Series.toggle('solar'); // solar = false
-    Series.toggle('venta'); // venta = false
-    // Corregir: toggle invierte, así que forzamos a false manualmente
-    // (mejor no tocar y que el render no pinte nada)
+    // Ocultar "Producción vs consumo" y "Resumen semanal" (solo solar)
+    document.querySelectorAll('.bars').forEach(bars=>{
+      const card = bars.closest('.card');
+      if(card) card.style.display='none';
+    });
+    document.querySelectorAll('.card').forEach(card=>{
+      if(card.querySelector('#sem-prod')) card.style.display='none';
+    });
+
+    // Ocultar "Impacto ambiental" (solo solar)
+    document.querySelectorAll('.section-title').forEach(t=>{
+      if(t.textContent.includes('Impacto ambiental')) t.style.display='none';
+    });
+    document.querySelectorAll('.grid .card').forEach(card=>{
+      const txt = card.textContent;
+      if(txt.includes('árboles equivalentes') ||
+         txt.includes('Km en coche') ||
+         txt.includes('Independencia energética') ||
+         txt.includes('Energía total generada')){
+        card.style.display='none';
+      }
+    });
   }
 
   // --- Coche eléctrico ---
@@ -284,12 +295,9 @@ function aplicarVisibilidadSecciones(){
     });
     const cardCoche = $('card-coche');
     if(cardCoche) cardCoche.style.display='none';
-
-    // Ocultar slider de coche
     document.querySelectorAll('.ctrl').forEach(el=>{
       if(el.textContent.includes('Coche')) el.style.display='none';
     });
-    // Ocultar serie coche del chart
     document.querySelectorAll('.serie-btn[data-serie="coche"]').forEach(b=>b.style.display='none');
   }
 
@@ -297,36 +305,6 @@ function aplicarVisibilidadSecciones(){
   if(!CONFIG.TIENE_BATERIA){
     const nBat = $('n-bat'); if(nBat) nBat.style.display='none';
     const cardBat = $('card-bat'); if(cardBat) cardBat.style.display='none';
-  }
-
-  // --- Tarjeta "Producción vs consumo" y "Últimos 7 días" si no hay solar ---
-  if(!CONFIG.TIENE_SOLAR){
-    document.querySelectorAll('.bars').forEach(bars=>{
-      const card = bars.closest('.card');
-      if(card) card.style.display='none';
-    });
-    // Ocultar "Resumen semanal"
-    document.querySelectorAll('.card').forEach(card=>{
-      if(card.querySelector('#sem-prod')) card.style.display='none';
-    });
-    // Ocultar toda la sección "Últimos 7 días"
-    document.querySelectorAll('.section-title').forEach(t=>{
-      if(t.textContent.includes('Últimos 7 días')) t.style.display='none';
-    });
-    // Ocultar "Impacto ambiental"
-    document.querySelectorAll('.section-title').forEach(t=>{
-      if(t.textContent.includes('Impacto ambiental')) t.style.display='none';
-    });
-    // Ocultar las tarjetas de impacto ambiental (árboles, km, etc)
-    document.querySelectorAll('.grid .card').forEach(card=>{
-      const txt = card.textContent;
-      if(txt.includes('árboles equivalentes') ||
-         txt.includes('Km en coche') ||
-         txt.includes('Independencia energética') ||
-         txt.includes('Energía total generada')){
-        card.style.display='none';
-      }
-    });
   }
 }
 
@@ -395,7 +373,6 @@ function aplicarEstado(fila){
   const w=k=>{const v=parseFloat(fila[k]);return isNaN(v)?null:v/1000};
   const solar=w('solar_w'),casa=w('casa_w'),coche=w('coche_w'),red=w('red_w');
 
-  // ✅ CORREGIDO: si no hay solar o coche real, forzamos 0
   if(CONFIG.TIENE_SOLAR){
     if(solar!==null) E.sol=solar;
   } else {
@@ -508,7 +485,7 @@ function curve(p){
 }
 
 function dibujarChartDet(){
-  if(!CONFIG.TIENE_SOLAR) return; // si no hay FV, no pintamos nada
+  // 🔧 FIX GRÁFICO: siempre pintamos (antes había un return si no hay solar)
   const svg=$('chart-det');
   if(!svg) return;
   let gBars = svg.querySelector('#chart-det-bars');
@@ -529,7 +506,7 @@ function dibujarChartDet(){
 }
 
 function dibujar24hLineas(gBars){
-  if(!CONFIG.TIENE_SOLAR) return;
+  // 🔧 FIX GRÁFICO: ya no salimos si no hay solar
   const puntos = prepararPuntos24h(ChartDet.crudo);
   const W=900,H=340,pL=50,pR=20,pT=20,pB=40;
   const innerW=W-pL-pR, innerH=H-pT-pB;
@@ -585,15 +562,16 @@ function dibujar24hLineas(gBars){
     return pts.length>1?curve(pts):'';
   };
 
-  const dSolar = Series.visible('solar') ? linea(p=>p.solar) : '';
+  // 🔧 FIX GRÁFICO: solo pintamos solar/venta si TIENE_SOLAR
+  const dSolar = (CONFIG.TIENE_SOLAR && Series.visible('solar')) ? linea(p=>p.solar) : '';
   const dCasa  = Series.visible('casa')  ? linea(p=>p.casa)  : '';
-  const dCoche = Series.visible('coche') ? linea(p=>p.coche,v=>v>0.01) : '';
+  const dCoche = (CONFIG.TIENE_COCHE && Series.visible('coche')) ? linea(p=>p.coche,v=>v>0.01) : '';
 
   $('det-line-solar').setAttribute('d',dSolar);
   $('det-line-casa').setAttribute('d',dCasa);
   $('det-line-coche').setAttribute('d',dCoche);
 
-  if(Series.visible('venta')){
+  if(CONFIG.TIENE_SOLAR && Series.visible('venta')){
     const y0 = py(0);
     const ptsVenta = puntos.map(p=>{
       const esVenta = (p.red !== null && p.red !== undefined && p.red < -0.01);
@@ -612,7 +590,7 @@ function dibujar24hLineas(gBars){
 
   let dots='';
   puntos.forEach(p=>{
-    if(Series.visible('solar') && p.solar>0)
+    if(CONFIG.TIENE_SOLAR && Series.visible('solar') && p.solar>0)
       dots+='<circle cx="'+px(p.min)+'" cy="'+py(p.solar)+'" r="2" fill="#ffc107" opacity=".8"/>';
     if(Series.visible('casa') && p.casa>0)
       dots+='<circle cx="'+px(p.min)+'" cy="'+py(p.casa )+'" r="2" fill="#4fc3f7" opacity=".7"/>';
@@ -632,7 +610,7 @@ function dibujar24hLineas(gBars){
 }
 
 function dibujar7dBarras(gBars){
-  if(!CONFIG.TIENE_SOLAR) return;
+  // 🔧 FIX GRÁFICO: ya no salimos si no hay solar
   const datos = prepararPuntos7d(ChartDet.crudo);
   const W=900,H=340,pL=50,pR=20,pT=20,pB=60;
   const innerW=W-pL-pR, innerH=H-pT-pB;
@@ -659,7 +637,7 @@ function dibujar7dBarras(gBars){
   const anchoBarra = Math.min(38, anchoGrupo * 0.32);
   const gap = 6;
 
-  const verSolar = Series.visible('solar');
+  const verSolar = CONFIG.TIENE_SOLAR && Series.visible('solar');
   const verCasa  = Series.visible('casa');
 
   let bars='';
@@ -729,7 +707,7 @@ function calcularEnergia7d(filas){
 }
 
 function pintarStatsEnergia(energia, etiquetaRango, puntos){
-  if(!CONFIG.TIENE_SOLAR) return;
+  // 🔧 FIX GRÁFICO: ya no salimos si no hay solar
   const el=$('chart-det-stats'); if(!el) return;
   const {consumida, producida, comprada, vertida} = energia;
 
@@ -805,18 +783,18 @@ function hover24h(xVB,evt,rect){
     el.setAttribute('cx',x);
     el.setAttribute('cy',py(v));
   };
-  setDot('det-dot-solar',p.solar, Series.visible('solar'));
+  setDot('det-dot-solar',p.solar, CONFIG.TIENE_SOLAR && Series.visible('solar'));
   setDot('det-dot-casa', p.casa,  Series.visible('casa'));
-  setDot('det-dot-coche',p.coche, Series.visible('coche'));
+  setDot('det-dot-coche',p.coche, CONFIG.TIENE_COCHE && Series.visible('coche'));
 
   const tt=$('chart-det-tooltip'); if(!tt) return;
   const fmt=v=>(v===null||v===undefined)?'—':v.toFixed(2)+' kW';
 
   let html = '<div style="font-weight:600;color:#4fc3f7;margin-bottom:4px">'+p.label+'</div>';
-  if(Series.visible('solar')) html += '<div><span class="dot" style="background:#ffc107"></span>Solar<b>'+fmt(p.solar)+'</b></div>';
+  if(CONFIG.TIENE_SOLAR && Series.visible('solar')) html += '<div><span class="dot" style="background:#ffc107"></span>Solar<b>'+fmt(p.solar)+'</b></div>';
   if(Series.visible('casa'))  html += '<div><span class="dot" style="background:#4fc3f7"></span>Casa<b>'+fmt(p.casa)+'</b></div>';
-  if(Series.visible('coche')) html += '<div><span class="dot" style="background:#b388ff"></span>Coche<b>'+fmt(p.coche)+'</b></div>';
-  if(Series.visible('venta') && p.red < -0.01){
+  if(CONFIG.TIENE_COCHE && Series.visible('coche')) html += '<div><span class="dot" style="background:#b388ff"></span>Coche<b>'+fmt(p.coche)+'</b></div>';
+  if(CONFIG.TIENE_SOLAR && Series.visible('venta') && p.red < -0.01){
     html += '<div><span class="dot" style="background:#ffeb3b"></span>Excedente<b>'+fmt(-p.red)+'</b></div>';
   }
   tt.innerHTML = html;
@@ -844,9 +822,9 @@ function hover7d(xVB,evt,rect){
   const tt=$('chart-det-tooltip'); if(!tt) return;
   const auto = Math.min(d.solar,d.casa);
   let html = '<div style="font-weight:600;color:#4fc3f7;margin-bottom:4px">'+d.labelFull+'</div>';
-  if(Series.visible('solar')) html += '<div><span class="dot" style="background:#ffc107"></span>Solar<b>'+d.solar.toFixed(2)+' kWh</b></div>';
+  if(CONFIG.TIENE_SOLAR && Series.visible('solar')) html += '<div><span class="dot" style="background:#ffc107"></span>Solar<b>'+d.solar.toFixed(2)+' kWh</b></div>';
   if(Series.visible('casa'))  html += '<div><span class="dot" style="background:#4fc3f7"></span>Casa<b>'+d.casa.toFixed(2)+' kWh</b></div>';
-  if(Series.visible('solar') && Series.visible('casa'))
+  if(CONFIG.TIENE_SOLAR && Series.visible('solar') && Series.visible('casa'))
     html += '<div style="border-top:1px solid #2a2f3a;margin-top:4px;padding-top:4px"><span class="dot" style="background:#b388ff"></span>Autoconsumo<b>'+auto.toFixed(2)+' kWh</b></div>';
   tt.innerHTML = html;
   tt.classList.add('show');
@@ -866,7 +844,7 @@ function posicionarTooltip(tt,evt,rect){
 }
 
 async function cargarChartDet(){
-  if(!CONFIG.TIENE_SOLAR) return;
+  // 🔧 FIX GRÁFICO: ya no salimos si no hay solar
   try{
     if(ChartDet.rango==='24h'){
       const filas = await leerLecturasHoras(26);
@@ -881,7 +859,6 @@ async function cargarChartDet(){
   }
 }
 function setRango(r){
-  if(!CONFIG.TIENE_SOLAR) return;
   ChartDet.rango=r;
   document.querySelectorAll('.range-btn').forEach(b=>{
     b.classList.toggle('active',b.dataset.rango===r);
@@ -1000,19 +977,22 @@ function iniciarSupabase(){
   const b=$('btn-auto');
   if(b){b.textContent='🔄 Modo datos reales';b.style.opacity='.7'}
 
-  // ✅ Ocultar secciones que no aplican ANTES de empezar a pintar
   aplicarVisibilidadSecciones();
 
   pollEstado();
   setInterval(pollEstado, CONFIG.SUPABASE.INTERVALO);
 
+  // 🔧 FIX GRÁFICO: siempre cargamos la gráfica, tenga o no solar
+  cargarChartDet();
+  setInterval(cargarChartDet, 60000);
+  initHoverChartDet();
+
+  // Barras semanales solo si hay solar
   if(CONFIG.TIENE_SOLAR){
-    cargarChartDet();
-    setInterval(cargarChartDet, 60000);
     cargarSemana();
     setInterval(cargarSemana, 300000);
-    initHoverChartDet();
   }
+
   initSerieBotones();
 }
 
