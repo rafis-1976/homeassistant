@@ -1,5 +1,5 @@
 /* ============================================================
-   APP.JS · Lógica de la interfaz (Con Chart.js y agrupación manual)
+   APP.JS · Lógica de la interfaz (Paginación y agrupación manual)
    ============================================================ */
 
 const CONFIG = {
@@ -80,6 +80,26 @@ async function leerLecturasHoras(horas){
     offset += PAGE;
   }
   return todas.reverse();
+}
+
+/* NUEVO: Leer histórico diario paginando para traer TODOS los días */
+async function leerHistoricoDiario(){
+  const s = CONFIG.SUPABASE;
+  const PAGE = 1000;
+  const MAX_PAGES = 10; // Hasta 10.000 días (más que suficiente)
+  const todas = [];
+  
+  let offset = 0;
+  for(let p=0; p<MAX_PAGES; p++){
+    const path = `${s.VISTA_BALANCE}?select=*&order=periodo.asc&limit=${PAGE}&offset=${offset}`;
+    const filas = await supaFetch(path);
+    
+    if(!filas || !filas.length) break;
+    todas.push(...filas);
+    if(filas.length < PAGE) break;
+    offset += PAGE;
+  }
+  return todas;
 }
 
 function pintaS(el){ if(!el)return; const a=+el.min,b=+el.max,v=+el.value; el.style.setProperty('--p',((v-a)/(b-a)*100)+'%'); }
@@ -223,7 +243,7 @@ async function pollEstado(){
 }
 
 /* ============================================================
-   GRÁFICO 1: DÍA (Curva apilada con navegación de fechas)
+   GRÁFICO 1: DÍA (Curva apilada)
    ============================================================ */
 let chartDiaInstance = null;
 let fechaGraficoActual = new Date();
@@ -379,7 +399,7 @@ async function cargarGraficoDia() {
 }
 
 /* ============================================================
-   GRÁFICO 2: SEMANA / MES / AÑO (Agrupación manual desde balance_diario)
+   GRÁFICO 2: SEMANA / MES / AÑO (Agrupación manual)
    ============================================================ */
 let chartPeriodosInstance = null;
 let rangoActual = 'mes';
@@ -389,17 +409,10 @@ async function cargarGraficoPeriodos() {
   if (!canvas) return;
 
   try {
-    // 1. Descargamos los datos diarios de los últimos 365 días
-    // para tener suficiente histórico para agrupar por meses y años.
-    const haceUnAno = new Date();
-    haceUnAno.setDate(haceUnAno.getDate() - 365);
-    const desdeStr = fechaMadrid(haceUnAno);
-    
-    // Llamamos a la vista diaria que sí tenemos segura
-    const path = `${CONFIG.SUPABASE.VISTA_BALANCE}?periodo=gte.${desdeStr}&order=periodo.asc`;
-    const filas = await supaFetch(path);
+    // Descargamos TODO el histórico diario paginando
+    const filas = await leerHistoricoDiario();
 
-    // 2. Agrupar en el cliente según el rango
+    // Agrupar en el cliente según el rango
     const agrupado = {};
     
     filas.forEach(d => {
@@ -407,11 +420,10 @@ async function cargarGraficoPeriodos() {
       let label = d.periodo;
 
       if (rangoActual === 'semana') {
-        // Calcular semana ISO
         const date = new Date(d.periodo + 'T12:00:00');
         const day = date.getDay() || 7; // Lunes=1
         date.setDate(date.getDate() - day + 1);
-        key = fechaMadrid(date); // Lunes de esa semana
+        key = fechaMadrid(date);
         label = 'S' + getWeekNumber(new Date(d.periodo + 'T12:00:00'));
       } 
       else if (rangoActual === 'mes') {
@@ -434,14 +446,13 @@ async function cargarGraficoPeriodos() {
         };
       }
 
-      // Sumamos los valores (redondeando a kWh para que no haya decimales infinitos)
       agrupado[key].consumo += (d.consumo_red_kwh || 0) + (d.fv_consumida_kwh || 0);
       agrupado[key].fv_consumida += (d.fv_consumida_kwh || 0);
       agrupado[key].fv_generada += (d.fv_generada_kwh || 0);
       agrupado[key].fv_vendida += (d.fv_vendida_kwh || 0);
     });
 
-    // Convertir a array y limitar el número de barras (ej. últimos 12-15)
+    // Convertir a array y coger los últimos 12-15 periodos
     const datos = Object.values(agrupado);
     const maxBarras = rangoActual === 'mes' ? 12 : 15;
     const datosRecortados = datos.slice(-maxBarras);
@@ -452,7 +463,6 @@ async function cargarGraficoPeriodos() {
     const dataFVGen = datosRecortados.map(d => d.fv_generada);
     const dataFVVend = datosRecortados.map(d => d.fv_vendida);
 
-    // 3. Calcular totales para abajo
     let totCons = 0, totFVCons = 0, totFVGen = 0, totFVVend = 0;
     datosRecortados.forEach(d => {
       totCons += d.consumo;
@@ -462,7 +472,6 @@ async function cargarGraficoPeriodos() {
     });
     actualizarStats('stats-periodos', totCons, totFVCons, totFVGen, totFVVend);
 
-    // 4. Dibujar gráfico
     if (chartPeriodosInstance) chartPeriodosInstance.destroy();
 
     const ctx = canvas.getContext('2d');
@@ -508,7 +517,6 @@ async function cargarGraficoPeriodos() {
   }
 }
 
-// Helper para sacar la semana ISO
 function getWeekNumber(d) {
   d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
   d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay()||7));
