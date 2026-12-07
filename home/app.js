@@ -1,5 +1,5 @@
 /* ============================================================
-   APP.JS · Lógica de la interfaz (Con vistas optimizadas y filtro por fecha)
+   APP.JS · Lógica de la interfaz (Modo Claro y vistas optimizadas)
    ============================================================ */
 
 const CONFIG = {
@@ -57,20 +57,17 @@ function isoParaSupabase(d){
          'T'+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
 }
 
-// NUEVA FUNCIÓN: Lee las lecturas de un día concreto desde las 00:00 hasta las 23:59
+// Lee las lecturas de un día concreto (para el gráfico de 24h)
 async function leerLecturasDia(fechaStr){
   const s=CONFIG.SUPABASE;
   const PAGE = s.PAGE_SIZE || 1000;
-  const MAX_PAGES = 10; // Hasta 10.000 registros por día (más que suficiente)
+  const MAX_PAGES = 10;
   const todas = [];
-
-  // Calcular inicio del día (00:00:00) y fin del día (23:59:59) en formato ISO
   const inicioDia = fechaStr + 'T00:00:00';
   const finDia = fechaStr + 'T23:59:59';
 
   let offset = 0;
   for(let p=0; p<MAX_PAGES; p++){
-    // Filtramos por la columna 'ts' (timestamp) entre las 00:00 y las 23:59 de ese día
     const path = s.TABLA_HIST+'?select=ts,solar_w,casa_w,red_w,coche_w'+
                  '&ts=gte.'+encodeURIComponent(inicioDia)+
                  '&ts=lte.'+encodeURIComponent(finDia)+
@@ -224,7 +221,7 @@ async function pollEstado(){
 }
 
 /* ============================================================
-   GRÁFICO 1: DÍA (Curva apilada por fecha exacta)
+   GRÁFICO 1: DÍA (Curva apilada - ESTILO CLARO)
    ============================================================ */
 let chartDiaInstance = null;
 let fechaGraficoActual = new Date();
@@ -245,7 +242,7 @@ async function cargarGraficoDia() {
   if (!canvas) return;
 
   try {
-    const fechaStr = fechaMadrid(fechaGraficoActual); // YYYY-MM-DD
+    const fechaStr = fechaMadrid(fechaGraficoActual);
     const hoyStr = fechaMadrid(new Date());
     
     const inputFecha = $('selector-fecha');
@@ -261,7 +258,6 @@ async function cargarGraficoDia() {
       }
     }
 
-    // Pedimos SOLO los datos de ese día exacto a Supabase
     const filas = await leerLecturasDia(fechaStr);
     
     const etiquetas = [];
@@ -304,19 +300,19 @@ async function cargarGraficoDia() {
 
     const ctx = canvas.getContext('2d');
     const gradientFV = ctx.createLinearGradient(0, 0, 0, 300);
-    gradientFV.addColorStop(0, 'rgba(76, 175, 80, 0.9)');
-    gradientFV.addColorStop(1, 'rgba(76, 175, 80, 0.4)');
+    gradientFV.addColorStop(0, 'rgba(76, 175, 80, 0.8)');
+    gradientFV.addColorStop(1, 'rgba(76, 175, 80, 0.2)');
 
     const gradientRed = ctx.createLinearGradient(0, 0, 0, 300);
-    gradientRed.addColorStop(0, 'rgba(239, 83, 80, 0.9)');
-    gradientRed.addColorStop(1, 'rgba(239, 83, 80, 0.4)');
+    gradientRed.addColorStop(0, 'rgba(239, 83, 80, 0.8)');
+    gradientRed.addColorStop(1, 'rgba(239, 83, 80, 0.2)');
 
     chartDiaInstance = new Chart(ctx, {
       type: 'line',
       data: {
         labels: etiquetas,
         datasets: [
-          { label: 'Consumo', data: dataCasa, borderColor: '#0f172a', borderWidth: 2, fill: false, pointRadius: 0, tension: 0.3 },
+          { label: 'Consumo', data: dataCasa, borderColor: '#1e293b', borderWidth: 2, fill: false, pointRadius: 0, tension: 0.3 },
           { label: 'FV Consumida', data: dataFVCons, backgroundColor: gradientFV, borderColor: 'transparent', fill: 'origin', pointRadius: 0, tension: 0.3 },
           { label: 'Red Consumida', data: dataRedImp, backgroundColor: gradientRed, borderColor: 'transparent', fill: 'origin', pointRadius: 0, tension: 0.3 }
         ]
@@ -324,10 +320,27 @@ async function cargarGraficoDia() {
       options: {
         responsive: true, maintainAspectRatio: false,
         interaction: { mode: 'index', intersect: false },
-        plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${(ctx.raw/1000).toFixed(2)} kW` } } },
+        plugins: { 
+          legend: { display: false }, 
+          tooltip: { 
+            backgroundColor: 'rgba(255, 255, 255, 0.95)',
+            titleColor: '#1e293b',
+            bodyColor: '#475569',
+            borderColor: '#e2e8f0',
+            borderWidth: 1,
+            callbacks: { label: (ctx) => `${ctx.dataset.label}: ${(ctx.raw/1000).toFixed(2)} kW` } 
+          } 
+        },
         scales: {
-          x: { grid: { display: false }, ticks: { color: '#9aa0a6', maxTicksLimit: 12 } },
-          y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#9aa0a6', callback: v => (v/1000).toFixed(1) + ' kW' } }
+          x: { 
+            grid: { display: false }, 
+            ticks: { color: '#64748b', maxTicksLimit: 12 } // Texto gris oscuro
+          },
+          y: { 
+            beginAtZero: true, 
+            grid: { color: 'rgba(0,0,0,0.05)' }, // Rejilla sutil
+            ticks: { color: '#64748b', callback: v => (v/1000).toFixed(1) + ' kW' } 
+          }
         }
       }
     });
@@ -338,7 +351,7 @@ async function cargarGraficoDia() {
 }
 
 /* ============================================================
-   GRÁFICO 2: SEMANA / MES / AÑO (Vistas agregadas)
+   GRÁFICO 2: SEMANA / MES / AÑO (Barras agrupadas - ESTILO CLARO)
    ============================================================ */
 let chartPeriodosInstance = null;
 let rangoActual = 'mes';
@@ -397,12 +410,29 @@ async function cargarGraficoPeriodos() {
         responsive: true, maintainAspectRatio: false,
         interaction: { mode: 'index', intersect: false },
         plugins: {
-          legend: { position: 'bottom', labels: { color: '#e2e8f0', usePointStyle: true, boxWidth: 8 } },
-          tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${ctx.raw.toFixed(2)} kWh` } }
+          legend: { 
+            position: 'bottom', 
+            labels: { color: '#1e293b', usePointStyle: true, boxWidth: 8 } // Leyenda oscura
+          },
+          tooltip: { 
+            backgroundColor: 'rgba(255, 255, 255, 0.95)',
+            titleColor: '#1e293b',
+            bodyColor: '#475569',
+            borderColor: '#e2e8f0',
+            borderWidth: 1,
+            callbacks: { label: (ctx) => `${ctx.dataset.label}: ${ctx.raw.toFixed(2)} kWh` } 
+          }
         },
         scales: {
-          x: { grid: { display: false }, ticks: { color: '#9aa0a6' } },
-          y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#9aa0a6', callback: v => v.toFixed(1) + ' kWh' } }
+          x: { 
+            grid: { display: false }, 
+            ticks: { color: '#64748b' } // Texto gris oscuro
+          },
+          y: { 
+            beginAtZero: true, 
+            grid: { color: 'rgba(0,0,0,0.05)' }, 
+            ticks: { color: '#64748b', callback: v => v.toFixed(1) + ' kWh' } 
+          }
         }
       }
     });
