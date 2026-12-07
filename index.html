@@ -2,8 +2,54 @@
 <html lang="es" data-theme="claro">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Inicio — Mi Panel</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+<!-- ============ PWA META ============ -->
+<title>Mi Panel</title>
+<meta name="theme-color" content="#0f1219">
+<meta name="description" content="Panel de control personal: domótica, coches, taller, tiempo, compras y pádel.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mi Panel">
+<meta name="mobile-web-app-capable" content="yes">
+
+<!-- Favicon inline -->
+<link rel="icon" href='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%230f1219%22/%3E%3Ctext x=%2250%22 y=%2268%22 font-size=%2255%22 text-anchor=%22middle%22%3E%F0%9F%8F%A0%3C/text%3E%3C/svg%3E'>
+<link rel="apple-touch-icon" href='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%230f1219%22/%3E%3Ctext x=%2250%22 y=%2268%22 font-size=%2255%22 text-anchor=%22middle%22%3E%F0%9F%8F%A0%3C/text%3E%3C/svg%3E'>
+
+<!-- Manifest generado por JS con URLs absolutas -->
+<script>
+(function() {
+  const baseUrl = window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '/');
+  const iconSvg = "data:image/svg+xml," + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">' +
+    '<rect width="100" height="100" rx="20" fill="#0f1219"/>' +
+    '<text x="50" y="68" font-size="55" text-anchor="middle">🏠</text>' +
+    '</svg>'
+  );
+  const manifest = {
+    name: "Mi Panel",
+    short_name: "Mi Panel",
+    description: "Panel de control personal",
+    start_url: baseUrl,
+    scope: baseUrl,
+    display: "standalone",
+    orientation: "portrait",
+    background_color: "#0f1219",
+    theme_color: "#0f1219",
+    icons: [
+      { src: iconSvg, sizes: "any", type: "image/svg+xml", purpose: "any" },
+      { src: iconSvg, sizes: "any", type: "image/svg+xml", purpose: "maskable" }
+    ]
+  };
+  const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+  const link = document.createElement("link");
+  link.rel = "manifest";
+  link.href = URL.createObjectURL(blob);
+  document.head.appendChild(link);
+})();
+</script>
+
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -29,6 +75,9 @@ body{
   flex-direction:column;
   overflow-x:hidden;
   position:relative;
+  padding-top:env(safe-area-inset-top);
+  padding-bottom:env(safe-area-inset-bottom);
+  -webkit-tap-highlight-color:transparent;
 }
 
 body::before{
@@ -99,6 +148,38 @@ header{
   font-size:12px;
   color:var(--text-2);
   text-transform:capitalize;
+}
+
+/* ============ BANNER INSTALAR ============ */
+#install-banner{
+  display:none;
+  position:relative;
+  z-index:10;
+  max-width:1400px;
+  width:calc(100% - 56px);
+  margin:0 auto 8px;
+  padding:14px 20px;
+  background:linear-gradient(135deg,#3b82f6,#a855f7);
+  border-radius:16px;
+  box-shadow:0 12px 30px rgba(99,102,241,.35);
+  color:#fff;
+  align-items:center;
+  gap:14px;
+  flex-wrap:wrap;
+  justify-content:center;
+  text-align:center;
+}
+#install-banner.show{display:flex}
+#install-banner p{margin:0;font-size:14px;font-weight:600;flex:1;min-width:180px}
+#install-banner button{
+  background:#fff;color:#1e40af;border:none;padding:10px 22px;
+  border-radius:10px;font-weight:700;font-size:14px;cursor:pointer;
+  box-shadow:0 4px 12px rgba(0,0,0,.15);
+}
+#install-banner button:hover{transform:scale(1.03)}
+#install-banner .dismiss{
+  background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4);
+  box-shadow:none;padding:8px 14px;font-weight:600;font-size:13px;
 }
 
 /* ============ GRID PRINCIPAL ============ */
@@ -271,7 +352,7 @@ footer .dot{
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
 
 /* ============================================================
-   MÓVIL: solo iconos en grid 2x2
+   MÓVIL
    ============================================================ */
 @media (max-width: 820px){
   header{
@@ -286,7 +367,6 @@ footer .dot{
     padding:18px 18px 30px;
   }
 
-  /* Tarjeta cuadrada */
   .card{
     aspect-ratio: 1 / 1;
     min-height: 0;
@@ -294,7 +374,6 @@ footer .dot{
     border-radius: 20px;
   }
 
-  /* Ocultar SOLO los textos (dejamos .card-top visible) */
   .card h2,
   .card p,
   .card .card-tag,
@@ -302,7 +381,6 @@ footer .dot{
     display: none;
   }
 
-  /* .card-top ocupa toda la tarjeta y centra su contenido */
   .card .card-top{
     display: flex;
     align-items: center;
@@ -313,7 +391,6 @@ footer .dot{
     gap: 0;
   }
 
-  /* El icono se agranda y ocupa el centro */
   .card .card-icon{
     width: 62%;
     height: 62%;
@@ -329,9 +406,16 @@ footer .dot{
   .card:active .card-icon{
     transform: scale(1.06);
   }
+
+  #install-banner{
+    width: calc(100% - 36px);
+    padding: 12px 16px;
+    margin-bottom: 4px;
+  }
+  #install-banner p{font-size:13px}
+  #install-banner button{padding:8px 18px;font-size:13px}
 }
 
-/* Ajuste para móviles muy estrechos */
 @media (max-width: 380px){
   main{
     gap: 10px;
@@ -345,6 +429,12 @@ footer .dot{
 </style>
 </head>
 <body>
+
+<div id="install-banner">
+  <p>📱 Instala "Mi Panel" en tu móvil para acceso rápido</p>
+  <button onclick="instalarPWA()">Instalar</button>
+  <button class="dismiss" onclick="cerrarBanner()">Ahora no</button>
+</div>
 
 <header>
   <div class="brand">
@@ -435,6 +525,80 @@ footer .dot{
 </footer>
 
 <script>
+/* ============================================================
+   PWA: instalación + service worker
+   ============================================================ */
+var deferredPrompt = null;
+
+window.addEventListener('beforeinstallprompt', function(e) {
+  e.preventDefault();
+  deferredPrompt = e;
+  console.log('📲 beforeinstallprompt capturado');
+  var banner = document.getElementById('install-banner');
+  if (banner && !sessionStorage.getItem('install-dismissed')) {
+    banner.classList.add('show');
+  }
+});
+
+function instalarPWA() {
+  if (!deferredPrompt) {
+    var ua = navigator.userAgent.toLowerCase();
+    var msg = 'Para instalar "Mi Panel":\n\n';
+    if (ua.indexOf('iphone') >= 0 || ua.indexOf('ipad') >= 0) {
+      msg += '1. Toca el botón Compartir (cuadrado con flecha)\n2. Selecciona "Añadir a pantalla de inicio"\n3. Toca "Añadir"';
+    } else if (ua.indexOf('android') >= 0) {
+      msg += '1. Abre el menú del navegador (3 puntos)\n2. Selecciona "Instalar aplicación" o "Añadir a pantalla de inicio"';
+    } else {
+      msg += 'Busca la opción "Instalar aplicación" en el menú del navegador';
+    }
+    alert(msg);
+    return;
+  }
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(function(choice) {
+    console.log('Instalación:', choice.outcome);
+    deferredPrompt = null;
+    cerrarBanner();
+  });
+}
+
+function cerrarBanner() {
+  var banner = document.getElementById('install-banner');
+  if (banner) banner.classList.remove('show');
+  sessionStorage.setItem('install-dismissed', '1');
+}
+
+window.addEventListener('appinstalled', function() {
+  console.log('✅ PWA instalada');
+  cerrarBanner();
+});
+
+// Mostrar banner manual si no hay prompt nativo (iOS)
+(function() {
+  var isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  var isMobile = /android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent);
+  if (isMobile && !isStandalone && !sessionStorage.getItem('install-dismissed')) {
+    setTimeout(function() {
+      if (!deferredPrompt) {
+        var banner = document.getElementById('install-banner');
+        if (banner) banner.classList.add('show');
+      }
+    }, 3500);
+  }
+})();
+
+// Service Worker
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('./sw.js')
+      .then(function(reg) { console.log('✅ SW registrado:', reg.scope); })
+      .catch(function(err) { console.warn('⚠️ SW error:', err.message); });
+  });
+}
+
+/* ============================================================
+   Reloj
+   ============================================================ */
 (function(){
   const timeEl = document.getElementById('clock-time');
   const dateEl = document.getElementById('clock-date');
