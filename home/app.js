@@ -40,7 +40,7 @@ function parseTs(s){
 const fmtW = kw => Math.round((kw||0)*1000) + ' W';
 
 /* ============================================================
-   SERIES VISIBLES
+   SERIES VISIBLES (Curva 24h/7d)
    ============================================================ */
 const SERIES_DEFAULT = { 'solar':false, 'casa':true, 'coche':false, 'venta':false };
 
@@ -77,7 +77,7 @@ function reloj(){
 reloj();setInterval(reloj,1000);
 
 /* ============================================================
-   LUCES / TERMOSTATO / ESCENAS
+   LUCES / TERMOSTATO / ESCENAS (Resumen)
    ============================================================ */
 function tLuz(el){
   el.classList.toggle('on');
@@ -129,7 +129,7 @@ document.querySelectorAll('.nav-item').forEach(i=>i.addEventListener('click',()=
 }));
 
 /* ============================================================
-   ESTADO ENERGÉTICO
+   ESTADO ENERGÉTICO ACTUAL
    ============================================================ */
 const E={sol:0,casa:0,coche:0,cocheOn:false,cocheDeseada:7.4,cocheModo:'max',
   exp:0,imp:0,bat:65,energiaDiaKwh:0,kwhCoche:0};
@@ -203,7 +203,7 @@ async function leerCurvaDias(dias){
 }
 
 /* ============================================================
-   INDICADOR
+   INDICADOR SUPABASE
    ============================================================ */
 function marcarIndicador(ok,msg){
   const ind=$('data-indicator')||crearIndicador();
@@ -389,7 +389,7 @@ function aplicarVisibilidadSecciones(){
 }
 
 /* ============================================================
-   RENDER
+   RENDER ESTADO ACTUAL (Flujo superior)
    ============================================================ */
 function renderE(){
   const{sol,casa,coche,exp,imp}=E;
@@ -450,7 +450,7 @@ function renderE(){
 }
 
 /* ============================================================
-   APLICAR estado_actual
+   APLICAR ESTADO ACTUAL
    ============================================================ */
 function aplicarEstado(fila){
   if(!fila) return;
@@ -499,7 +499,7 @@ async function pollEstado(){
 }
 
 /* ============================================================
-   GRÁFICA DETALLADA
+   GRÁFICA DETALLADA (Curva 24h / 7d - Original)
    ============================================================ */
 const ChartDet={rango:'24h',crudo:[],puntos:null,escala:null,modo:null,avisoRango:null};
 
@@ -613,487 +613,4 @@ function dibujar24hLineas(gBars){
   const minV=Math.min(0,...puntos.map(p=>p.red));
   const spanV=Math.max(0.5,maxV-minV);
   const px=min=>pL+innerW*min/1440;
-  const py=v=>pT+innerH*(1-(v-minV)/spanV);
-
-  let g='';
-  const pasos=5;
-  for(let i=0;i<=pasos;i++){
-    const v=minV+spanV*i/pasos;
-    const y=py(v);
-    g+='<line class="grid-line" x1="'+pL+'" y1="'+y+'" x2="'+(W-pR)+'" y2="'+y+'"/>';
-    g+='<text class="ax-lbl" x="'+(pL-8)+'" y="'+(y+4)+'" text-anchor="end">'+v.toFixed(1)+'</text>';
-  }
-  for(let h=0;h<=24;h+=2){
-    const x=px(h*60);
-    g+='<line class="grid-line" x1="'+x+'" y1="'+pT+'" x2="'+x+'" y2="'+(H-pB)+'" opacity=".4"/>';
-    g+='<text class="ax-lbl" x="'+x+'" y="'+(H-12)+'" text-anchor="middle">'+String(h).padStart(2,'0')+'h</text>';
-  }
-  g+='<text class="ax-lbl" x="'+(pL-8)+'" y="'+(pT-4)+'" text-anchor="end">kW</text>';
-
-  if(minV<0){
-    g+='<line x1="'+pL+'" y1="'+py(0)+'" x2="'+(W-pR)+'" y2="'+py(0)+'" stroke="#4fc3f7" stroke-width="1" stroke-dasharray="2 4" opacity=".5"/>';
-  }
-  $('chart-det-grid').innerHTML=g;
-
-  const linea=(getter,filtro)=>{
-    const pts=[];
-    puntos.forEach(p=>{
-      const v=getter(p);
-      if(v===null||v===undefined) return;
-      if(filtro&&!filtro(v)) return;
-      pts.push([px(p.min),py(v)]);
-    });
-    if(pts.length === 1){
-      return 'M'+(pL)+','+pts[0][1]+' L'+(W-pR)+','+pts[0][1];
-    }
-    return pts.length>1?curve(pts):'';
-  };
-
-  const dSolar = (CONFIG.TIENE_SOLAR && Series.visible('solar')) ? linea(p=>p.solar) : '';
-  const dCasa  = Series.visible('casa')  ? linea(p=>p.casa)  : '';
-  const dCoche = (CONFIG.TIENE_COCHE && Series.visible('coche')) ? linea(p=>p.coche,v=>v>0.01) : '';
-
-  $('det-line-solar').setAttribute('d',dSolar);
-  $('det-line-casa').setAttribute('d',dCasa);
-  $('det-line-coche').setAttribute('d',dCoche);
-
-  if(CONFIG.TIENE_SOLAR && Series.visible('venta')){
-    const y0 = py(0);
-    const ptsVenta = puntos.map(p=>{
-      const esVenta = (p.red !== null && p.red !== undefined && p.red < -0.01);
-      return [px(p.min), esVenta ? py(p.red) : y0];
-    });
-    let dVenta = '';
-    if(ptsVenta.length > 1){
-      dVenta = 'M ' + px(minMin) + ',' + y0 + ' ' +
-               ptsVenta.map(pt => 'L ' + pt[0] + ',' + pt[1]).join(' ') +
-               ' L ' + px(maxMin) + ',' + y0 + ' Z';
-    }
-    $('det-area-venta').setAttribute('d', dVenta);
-  } else {
-    $('det-area-venta').setAttribute('d','');
-  }
-
-  let dots='';
-  puntos.forEach(p=>{
-    if(CONFIG.TIENE_SOLAR && Series.visible('solar') && p.solar>0)
-      dots+='<circle cx="'+px(p.min)+'" cy="'+py(p.solar)+'" r="3" fill="#ffc107" opacity=".9"/>';
-    if(Series.visible('casa') && p.casa>0)
-      dots+='<circle cx="'+px(p.min)+'" cy="'+py(p.casa )+'" r="3" fill="#4fc3f7" opacity=".85"/>';
-  });
-  gBars.innerHTML=dots;
-
-  if(dSolar){
-    const base=' L'+px(maxMin)+','+py(0)+' L'+px(minMin)+','+py(0)+' Z';
-    $('det-area-solar').setAttribute('d',dSolar+base);
-  } else {
-    $('det-area-solar').setAttribute('d','');
-  }
-
-  ChartDet.puntos=puntos;
-  ChartDet.escala={px,py,pL,pR,pT,pB,W,H};
-  dibujarStats24h(calcularEnergia24h(puntos), puntos);
-}
-
-function dibujar7dBarras(gBars){
-  const datos = prepararPuntos7d(ChartDet.crudo);
-  const W=900,H=340,pL=50,pR=20,pT=20,pB=60;
-  const innerW=W-pL-pR, innerH=H-pT-pB;
-
-  ['det-area-solar','det-area-venta','det-line-solar','det-line-casa','det-line-coche']
-    .forEach(id=>{const e=$(id); if(e) e.setAttribute('d','')});
-
-  const maxV = Math.max(1, ...datos.flatMap(d=>[d.solar,d.casa]));
-  const yMax = Math.ceil(maxV*1.1);
-
-  let g='';
-  const pasos=5;
-  for(let i=0;i<=pasos;i++){
-    const v=yMax*i/pasos;
-    const y=pT+innerH*(1-i/pasos);
-    g+='<line class="grid-line" x1="'+pL+'" y1="'+y+'" x2="'+(W-pR)+'" y2="'+y+'"/>';
-    g+='<text class="ax-lbl" x="'+(pL-8)+'" y="'+(y+4)+'" text-anchor="end">'+v.toFixed(1)+'</text>';
-  }
-  g+='<text class="ax-lbl" x="'+(pL-8)+'" y="'+(pT-4)+'" text-anchor="end">kWh</text>';
-  $('chart-det-grid').innerHTML=g;
-
-  const nDias = datos.length;
-  const anchoGrupo = innerW / nDias;
-  const anchoBarra = Math.min(38, anchoGrupo * 0.32);
-  const gap = 6;
-
-  const verSolar = CONFIG.TIENE_SOLAR && Series.visible('solar');
-  const verCasa  = Series.visible('casa');
-
-  let bars='';
-  let etiquetas='';
-  const pyBar = v => pT + innerH * (1 - v/yMax);
-
-  datos.forEach((d,i)=>{
-    const cx = pL + anchoGrupo*(i + 0.5);
-    const yS = pyBar(d.solar);
-    const yC = pyBar(d.casa);
-    const hS = pT + innerH - yS;
-    const hC = pT + innerH - yC;
-
-    if(verSolar && verCasa){
-      const xS = cx - gap/2 - anchoBarra;
-      const xC = cx + gap/2;
-      bars+='<rect x="'+xS.toFixed(1)+'" y="'+yS.toFixed(1)+'" width="'+anchoBarra.toFixed(1)+'" height="'+Math.max(0,hS).toFixed(1)+'" rx="4" fill="#ffc107" opacity=".9"/>';
-      bars+='<rect x="'+xC.toFixed(1)+'" y="'+yC.toFixed(1)+'" width="'+anchoBarra.toFixed(1)+'" height="'+Math.max(0,hC).toFixed(1)+'" rx="4" fill="#4fc3f7" opacity=".85"/>';
-    } else if(verSolar){
-      const x = cx - anchoBarra;
-      bars+='<rect x="'+x.toFixed(1)+'" y="'+yS.toFixed(1)+'" width="'+(anchoBarra*2).toFixed(1)+'" height="'+Math.max(0,hS).toFixed(1)+'" rx="4" fill="#ffc107" opacity=".9"/>';
-    } else if(verCasa){
-      const x = cx - anchoBarra;
-      bars+='<rect x="'+x.toFixed(1)+'" y="'+yC.toFixed(1)+'" width="'+(anchoBarra*2).toFixed(1)+'" height="'+Math.max(0,hC).toFixed(1)+'" rx="4" fill="#4fc3f7" opacity=".85"/>';
-    }
-
-    const colorEt = d.esHoy ? '#4fc3f7' : '#9aa0a6';
-    const pesoEt  = d.esHoy ? '700' : '400';
-    etiquetas+='<text x="'+cx.toFixed(1)+'" y="'+(H-30)+'" text-anchor="middle" fill="'+colorEt+'" font-size="12" font-weight="'+pesoEt+'" font-family="inherit">'+d.label+'</text>';
-    etiquetas+='<text x="'+cx.toFixed(1)+'" y="'+(H-14)+'" text-anchor="middle" fill="#6b7280" font-size="10" font-family="inherit">'+d.labelFull.split(' ')[1]+'</text>';
-
-    bars+='<rect x="'+(cx-anchoGrupo/2).toFixed(1)+'" y="'+pT+'" width="'+anchoGrupo.toFixed(1)+'" height="'+innerH+'" fill="transparent" class="bar-hit" data-idx="'+i+'"/>';
-  });
-
-  gBars.innerHTML = bars + etiquetas;
-
-  ChartDet.puntos = datos;
-  ChartDet.escala = {px:null,py:pyBar,pL,pR,pT,pB,W,H,anchoGrupo,nDias};
-  dibujarStats7d(calcularEnergia7d(ChartDet.crudo));
-}
-
-function calcularEnergia24h(puntos){
-  let consumida=0, producida=0, comprada=0, vertida=0;
-  for(let i=0;i<puntos.length-1;i++){
-    const dtH = (puntos[i+1].ts - puntos[i].ts) / 3600000;
-    if(dtH<=0 || dtH>1) continue;
-    const p = puntos[i];
-    consumida += (p.casa + p.coche) * dtH;
-    producida += p.solar * dtH;
-    if(p.red > 0)      comprada += p.red * dtH;
-    else if(p.red < 0) vertida  += -p.red * dtH;
-  }
-  return {consumida, producida, comprada, vertida};
-}
-
-function calcularEnergia7d(filas){
-  let producida=0, consumida=0, auto=0;
-  filas.forEach(f=>{
-    const s=+f.solar_kw||0, c=+f.casa_kw||0;
-    producida += s;
-    consumida += c;
-    auto += Math.min(s,c);
-  });
-  const vertida  = Math.max(0, producida - auto);
-  const comprada = Math.max(0, consumida - auto);
-  return {consumida, producida, comprada, vertida};
-}
-
-function pintarStatsEnergia(energia, etiquetaRango, puntos){
-  const el=$('chart-det-stats'); if(!el) return;
-  const {consumida, producida, comprada, vertida} = energia;
-
-  const bloque=(color,valor,texto)=>`
-    <div class="stat">
-      <span class="dot" style="background:${color}"></span>
-      <div><b>${valor}</b><small>${texto}</small></div>
-    </div>`;
-
-  let html =
-    bloque('#4fc3f7', consumida.toFixed(1)+' kWh', '🏠 Energía consumida · '+etiquetaRango) +
-    bloque('#ef5350', comprada.toFixed(1)+' kWh',  '🔻 Comprada a la red · '+etiquetaRango);
-
-  if(CONFIG.TIENE_SOLAR){
-    html += bloque('#ffc107', producida.toFixed(1)+' kWh', '☀️ Energía producida · '+etiquetaRango) +
-            bloque('#4caf50', vertida.toFixed(1)+' kWh',   '⬆️ Vertida a la red · '+etiquetaRango);
-  }
-
-  if(puntos && puntos.length > 0){
-    const ultimo = puntos[puntos.length-1];
-    const minsAtras = Math.round((Date.now() - ultimo.ts) / 60000);
-    const txt = minsAtras < 2 ? 'ahora mismo'
-              : minsAtras < 60 ? ('hace ' + minsAtras + ' min')
-              : minsAtras < 1440 ? ('hace ' + Math.round(minsAtras/60) + ' h')
-              : ('hace ' + Math.round(minsAtras/1440) + ' días');
-    html += '<div style="grid-column:1/-1;font-size:11px;color:var(--td);text-align:right;margin-top:4px">'+
-            '🕐 Última lectura: ' + ultimo.label + ' (' + txt + ') · ' + puntos.length + ' puntos</div>';
-  }
-
-  el.innerHTML = html;
-}
-
-function dibujarStats24h(energia, puntos){ pintarStatsEnergia(energia, 'hoy', puntos); }
-function dibujarStats7d(energia){ pintarStatsEnergia(energia, '7 días'); }
-
-/* ============================================================
-   HOVER
-   ============================================================ */
-function initHoverChartDet(){
-  const svg=$('chart-det'); if(!svg) return;
-  const tooltip=$('chart-det-tooltip');
-  svg.addEventListener('mousemove',e=>{
-    if(!ChartDet.puntos||!ChartDet.escala) return;
-    const rect=svg.getBoundingClientRect();
-    const xVB=(e.clientX-rect.left)/rect.width*900;
-    if(ChartDet.modo==='line') hover24h(xVB,e,rect);
-    else hover7d(xVB,e,rect);
-  });
-  svg.addEventListener('mouseleave',()=>{
-    const h=$('chart-det-hover'); if(h) h.style.display='none';
-    if(tooltip) tooltip.classList.remove('show');
-  });
-}
-function hover24h(xVB,evt,rect){
-  const{px}=ChartDet.escala;
-  let idx=0,dist=Infinity;
-  ChartDet.puntos.forEach((p,i)=>{
-    const d=Math.abs(px(p.min)-xVB);
-    if(d<dist){dist=d;idx=i}
-  });
-  const p=ChartDet.puntos[idx];
-  if(!p) return;
-  const x=px(p.min);
-  const hov=$('chart-det-hover'); hov.style.display='';
-  const cr=$('det-cross');
-  cr.setAttribute('x1',x); cr.setAttribute('x2',x);
-  cr.setAttribute('y1',20); cr.setAttribute('y2',300);
-
-  const{py}=ChartDet.escala;
-  const setDot=(id,v,visible)=>{
-    const el=$(id);
-    if(!visible||v===null||v===undefined||v===0){el.style.display='none';return}
-    el.style.display='';
-    el.setAttribute('cx',x);
-    el.setAttribute('cy',py(v));
-  };
-  setDot('det-dot-solar',p.solar, CONFIG.TIENE_SOLAR && Series.visible('solar'));
-  setDot('det-dot-casa', p.casa,  Series.visible('casa'));
-  setDot('det-dot-coche',p.coche, CONFIG.TIENE_COCHE && Series.visible('coche'));
-
-  const tt=$('chart-det-tooltip'); if(!tt) return;
-  const fmt=v=>(v===null||v===undefined)?'—':v.toFixed(2)+' kW';
-
-  let html = '<div style="font-weight:600;color:#4fc3f7;margin-bottom:4px">'+p.label+'</div>';
-  if(CONFIG.TIENE_SOLAR && Series.visible('solar')) html += '<div><span class="dot" style="background:#ffc107"></span>Solar<b>'+fmt(p.solar)+'</b></div>';
-  if(Series.visible('casa'))  html += '<div><span class="dot" style="background:#4fc3f7"></span>Casa<b>'+fmt(p.casa)+'</b></div>';
-  if(CONFIG.TIENE_COCHE && Series.visible('coche')) html += '<div><span class="dot" style="background:#b388ff"></span>Coche<b>'+fmt(p.coche)+'</b></div>';
-  if(CONFIG.TIENE_SOLAR && Series.visible('venta') && p.red < -0.01){
-    html += '<div><span class="dot" style="background:#ffeb3b"></span>Excedente<b>'+fmt(-p.red)+'</b></div>';
-  }
-  tt.innerHTML = html;
-  tt.classList.add('show');
-  posicionarTooltip(tt,evt,rect);
-}
-function hover7d(xVB,evt,rect){
-  const{pL,pR,W,anchoGrupo,nDias}=ChartDet.escala;
-  const rel = xVB - pL;
-  let idx = Math.floor(rel/anchoGrupo);
-  if(idx<0) idx=0; if(idx>=nDias) idx=nDias-1;
-  const d=ChartDet.puntos[idx];
-  if(!d) return;
-
-  const cx = pL + anchoGrupo*(idx+0.5);
-  const hov=$('chart-det-hover'); hov.style.display='';
-  const cr=$('det-cross');
-  cr.setAttribute('x1',cx); cr.setAttribute('x2',cx);
-  cr.setAttribute('y1',20); cr.setAttribute('y2',280);
-
-  ['det-dot-solar','det-dot-casa','det-dot-coche'].forEach(id=>{
-    const e=$(id); if(e) e.style.display='none';
-  });
-
-  const tt=$('chart-det-tooltip'); if(!tt) return;
-  const auto = Math.min(d.solar,d.casa);
-  let html = '<div style="font-weight:600;color:#4fc3f7;margin-bottom:4px">'+d.labelFull+'</div>';
-  if(CONFIG.TIENE_SOLAR && Series.visible('solar')) html += '<div><span class="dot" style="background:#ffc107"></span>Solar<b>'+d.solar.toFixed(2)+' kWh</b></div>';
-  if(Series.visible('casa'))  html += '<div><span class="dot" style="background:#4fc3f7"></span>Casa<b>'+d.casa.toFixed(2)+' kWh</b></div>';
-  if(CONFIG.TIENE_SOLAR && Series.visible('solar') && Series.visible('casa'))
-    html += '<div style="border-top:1px solid #2a2f3a;margin-top:4px;padding-top:4px"><span class="dot" style="background:#b388ff"></span>Autoconsumo<b>'+auto.toFixed(2)+' kWh</b></div>';
-  tt.innerHTML = html;
-  tt.classList.add('show');
-  posicionarTooltip(tt,evt,rect);
-}
-function posicionarTooltip(tt,evt,rect){
-  const wrap=tt.parentElement.getBoundingClientRect();
-  let left=(evt.clientX-wrap.left)+16;
-  let top =(evt.clientY-wrap.top)-30;
-  const ttW=200, ttH=130;
-  if(left+ttW>wrap.width) left=left-ttW-30;
-  if(left<0) left=10;
-  if(top<0) top=10;
-  if(top+ttH>wrap.height) top=wrap.height-ttH-10;
-  tt.style.left=left+'px';
-  tt.style.top =top+'px';
-}
-
-async function cargarChartDet(){
-  try{
-    let filas = [];
-    if(ChartDet.rango==='24h'){
-      filas = await leerLecturasHoras(26);
-      console.log('[CHART] Filas 24h:', filas.length);
-
-      if(filas.length === 0){
-        console.warn('[CHART] Sin datos en 26h. Buscando últimas lecturas sin filtro de fecha...');
-        filas = await leerUltimasLecturas(500);
-        console.log('[CHART] Filas fallback:', filas.length);
-      }
-    } else {
-      filas = await leerCurvaDias(7);
-      console.log('[CHART] Filas 7d:', filas.length);
-    }
-    ChartDet.crudo = filas;
-    dibujarChartDet();
-  }catch(e){
-    console.error('[CHART] Error cargando datos:', e.message);
-    const svg=$('chart-det');
-    if(svg){
-      $('chart-det-grid').innerHTML='<text x="450" y="160" text-anchor="middle" fill="#ef5350" font-size="14">⚠️ Error cargando datos</text>'+
-        '<text x="450" y="185" text-anchor="middle" fill="#9aa0a6" font-size="12">'+String(e.message||e).slice(0,80)+'</text>';
-    }
-  }
-}
-function setRango(r){
-  ChartDet.rango=r;
-  document.querySelectorAll('.range-btn').forEach(b=>{
-    b.classList.toggle('active',b.dataset.rango===r);
-  });
-  cargarChartDet();
-}
-
-/* ============================================================
-   BOTONES DE SERIES
-   ============================================================ */
-function initSerieBotones(){
-  const cont = $('serie-btns');
-  if(!cont) return;
-
-  cont.querySelectorAll('.serie-btn').forEach(btn=>{
-    const k = btn.dataset.serie;
-    if((k==='solar'||k==='venta') && !CONFIG.TIENE_SOLAR){ btn.style.display=''; btn.style.opacity='.4'; btn.style.pointerEvents='none'; return; }
-    if(k==='coche' && !CONFIG.TIENE_COCHE){ btn.style.display=''; btn.style.opacity='.4'; btn.style.pointerEvents='none'; return; }
-    btn.classList.toggle('active', Series.visible(k));
-    btn.addEventListener('click', ()=>{
-      const activo = Series.toggle(k);
-      btn.classList.toggle('active', activo);
-      dibujarChartDet();
-    });
-  });
-}
-
-/* ============================================================
-   BARRAS SEMANALES
-   ============================================================ */
-async function cargarSemana(){
-  if(!CONFIG.TIENE_SOLAR) return;
-  if(!$('bars-semana')) return;
-  try{
-    const filas=await leerCurvaDias(7);
-    const porDia={};
-    filas.forEach(f=>{
-      const k=f.dia;
-      if(!porDia[k]) porDia[k]={solar:0,casa:0};
-      porDia[k].solar += (+f.solar_kw||0);
-      porDia[k].casa  += (+f.casa_kw ||0);
-    });
-    const arr=[];
-    for(let i=6;i>=0;i--){
-      const d=new Date();
-      d.setDate(d.getDate()-i);
-      const key=fechaMadrid(d);
-      const datos=porDia[key]||{solar:0,casa:0};
-      arr.push({fecha:key,dia:d,solar:datos.solar,casa:datos.casa});
-    }
-    dibujarSemana(arr);
-  }catch(e){
-    console.warn('Error semana:',e.message);
-  }
-}
-function dibujarSemana(arr){
-  if(!CONFIG.TIENE_SOLAR) return;
-  const el=$('bars-semana'); if(!el) return;
-  const nombres=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
-  const maxV=Math.max(1,...arr.map(d=>Math.max(d.solar,d.casa)));
-  let totalProd=0,totalCons=0;
-  el.innerHTML=arr.map(d=>{
-    totalProd+=d.solar; totalCons+=d.casa;
-    const hS=maxV>0?(d.solar/maxV*100):0;
-    const hC=maxV>0?(d.casa /maxV*100):0;
-    const esHoy=fechaMadrid(d.dia)===fechaMadrid(new Date());
-    return '<div class="bar-group" title="'+d.fecha+'">' +
-      '<div class="bar-pair">' +
-        '<div class="bar solar" style="height:'+hS.toFixed(1)+'%"></div>' +
-        '<div class="bar cons"  style="height:'+hC.toFixed(1)+'%"></div>' +
-      '</div>' +
-      '<div class="bar-day" '+(esHoy?'style="color:var(--a);font-weight:700"':'')+'>'+nombres[d.dia.getDay()]+'</div>' +
-    '</div>';
-  }).join('');
-  setTxt('sem-prod',totalProd.toFixed(1)+' kWh');
-  setTxt('sem-cons',totalCons.toFixed(1)+' kWh');
-  const auto=totalCons>0?Math.round(Math.min(totalProd,totalCons)/totalCons*100):0;
-  setTxt('sem-auto',auto+' %');
-  setTxt('sem-ahorro',(Math.min(totalProd,totalCons)*0.15).toFixed(2)+' €');
-}
-
-/* ============================================================
-   SLIDERS / COCHE
-   ============================================================ */
-['in-solar','in-casa'].forEach(id=>{
-  const el=$(id);
-  if(!el) return;
-  el.addEventListener('input',()=>{
-    if(CONFIG.USAR_DATOS_REALES) return;
-    if(id==='in-solar')E.sol=+el.value;else E.casa=+el.value;
-    pintaS(el);renderE();
-  });
-});
-const cs=$('in-coche'); if(cs) cs.addEventListener('input',e=>{E.cocheDeseada=+e.target.value;pintaS(e.target)});
-const btnAuto=$('btn-auto');
-if(btnAuto) btnAuto.addEventListener('click',()=>{
-  if(CONFIG.USAR_DATOS_REALES){alert('Estás en modo datos reales.');return}
-});
-function tCoche(el){
-  el.classList.toggle('on');
-  E.cocheOn=el.classList.contains('on');
-  renderE();
-}
-function setModoCoche(m){
-  E.cocheModo=m;
-  toggleClass('modo-max','active',m==='max');
-  toggleClass('modo-solar','active',m==='solar');
-  renderE();
-}
-
-/* ============================================================
-   ARRANQUE
-   ============================================================ */
-function iniciarSupabase(){
-  if(!CONFIG.USAR_DATOS_REALES) return;
-  const b=$('btn-auto');
-  if(b){b.textContent='🔄 Modo datos reales';b.style.opacity='.7'}
-
-  aplicarVisibilidadSecciones();
-
-  pollEstado();
-  setInterval(pollEstado, CONFIG.SUPABASE.INTERVALO);
-
-  cargarChartDet();
-  setInterval(cargarChartDet, 60000);
-  initHoverChartDet();
-
-  if(CONFIG.TIENE_SOLAR){
-    cargarSemana();
-    setInterval(cargarSemana, 300000);
-  }
-
-  initSerieBotones();
-}
-
-pintaS($('in-solar'));
-pintaS($('in-casa'));
-pintaS($('in-coche'));
-renderE();
-
-if(CONFIG.USAR_DATOS_REALES) iniciarSupabase();
+  const py=v=>pT+innerH*(1-(v-min
