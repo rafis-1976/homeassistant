@@ -2,9 +2,86 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
 <title>Mi Casa · Panel de Control</title>
+
+<!-- PWA METADATA -->
+<meta name="theme-color" content="#0f1219">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mi Casa">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%230f1219%22/%3E%3Ctext x=%2250%22 y=%2268%22 font-size=%2255%22 text-anchor=%22middle%22%3E%F0%9F%8F%A0%3C/text%3E%3C/svg%3E'>
+<link rel="apple-touch-icon" href='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%230f1219%22/%3E%3Ctext x=%2250%22 y=%2268%22 font-size=%2255%22 text-anchor=%22middle%22%3E%F0%9F%8F%A0%3C/text%3E%3C/svg%3E'>
+
+<!-- PWA MANIFEST generado por JS con URLs absolutas -->
+<script>
+(function() {
+  const baseUrl = window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '/');
+  const iconSvg = "data:image/svg+xml," + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">' +
+    '<rect width="100" height="100" rx="20" fill="#0f1219"/>' +
+    '<text x="50" y="68" font-size="55" text-anchor="middle">🏠</text>' +
+    '</svg>'
+  );
+  const manifest = {
+    name: "Mi Casa · Panel de Control",
+    short_name: "Mi Casa",
+    description: "Panel de control de domótica",
+    start_url: baseUrl,
+    scope: baseUrl,
+    display: "standalone",
+    orientation: "portrait",
+    background_color: "#0f1219",
+    theme_color: "#0f1219",
+    icons: [
+      { src: iconSvg, sizes: "any", type: "image/svg+xml", purpose: "any" },
+      { src: iconSvg, sizes: "any", type: "image/svg+xml", purpose: "maskable" }
+    ]
+  };
+  const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+  const link = document.createElement("link");
+  link.rel = "manifest";
+  link.href = URL.createObjectURL(blob);
+  document.head.appendChild(link);
+})();
+</script>
+
 <link rel="stylesheet" href="styles.css">
+
+<style>
+  /* Estilos extra para el banner de instalación PWA */
+  #install-banner {
+    display: none;
+    background: linear-gradient(135deg, #1e40af, #3b82f6);
+    color: #fff;
+    padding: 12px 20px;
+    border-radius: 10px;
+    margin: 15px auto;
+    max-width: 1200px;
+    box-shadow: 0 4px 15px rgba(30, 64, 175, 0.4);
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    justify-content: center;
+    text-align: center;
+    z-index: 100;
+    position: relative;
+  }
+  #install-banner.show { display: flex; }
+  #install-banner p { margin: 0; font-size: 14px; font-weight: 600; }
+  #install-banner button {
+    background: #fff;
+    color: #1e40af;
+    padding: 8px 20px;
+    font-size: 14px;
+    border-radius: 6px;
+    border: none;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  #install-banner button:hover { transform: scale(1.03); }
+</style>
 </head>
 <body>
 
@@ -56,6 +133,14 @@
 </aside>
 
 <main class="main" id="main">
+  
+  <!-- BANNER DE INSTALACIÓN -->
+  <div id="install-banner">
+    <p>📱 Instala "Mi Casa" en tu móvil</p>
+    <button onclick="instalarPWA()">Instalar App</button>
+    <button onclick="cerrarBanner()" style="background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4);box-shadow:none;padding:6px 12px;font-size:12px;">Ahora no</button>
+  </div>
+
   <header class="top">
     <div class="greeting">
       <h2 id="saludo">Buenos días 👋</h2>
@@ -179,21 +264,27 @@
       <!-- FRONIUS -->
       <g class="node" id="n-fronius">
         <rect class="box" x="300" y="60" width="180" height="140" rx="16"/>
-        <g transform="translate(390,110)">
-          <rect x="-52" y="-38" width="104" height="76" rx="8" fill="url(#froniusBody)" stroke="#4fc3f7" stroke-width="1.5"/>
-          <rect x="-52" y="-38" width="104" height="18" rx="8" fill="#7c4dff" opacity=".35"/>
-          <text x="0" y="-25" text-anchor="middle" fill="#b388ff" font-size="10" font-weight="800" font-family="inherit" letter-spacing="2">FRONIUS</text>
-          <rect x="-44" y="-12" width="48" height="20" rx="2" fill="#0a0d12" stroke="#4fc3f7" stroke-width=".7"/>
-          <text x="-20" y="2" text-anchor="middle" fill="#4fc3f7" font-size="10" font-weight="700" font-family="monospace">3.2kW</text>
-          <circle cx="22" cy="-4" r="3.5" fill="#4caf50" class="led led-1"/>
-          <circle cx="34" cy="-4" r="3.5" fill="#4caf50" class="led led-2"/>
-          <circle cx="22" cy="10" r="3.5" fill="#ffc107" class="led led-3"/>
-          <circle cx="34" cy="10" r="3.5" fill="#6b7280"/>
-          <line x1="-44" y1="22" x2="44" y2="22" stroke="#4fc3f7" stroke-width="1" opacity=".35"/>
-          <line x1="-44" y1="27" x2="44" y2="27" stroke="#4fc3f7" stroke-width="1" opacity=".35"/>
+        <g transform="translate(390, 100)">
+          <!-- Cuerpo principal del inversor (gris claro) -->
+          <rect x="-35" y="-40" width="70" height="80" rx="6" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1"/>
+          
+          <!-- Panel inferior (gris oscuro) -->
+          <rect x="-30" y="5" width="60" height="24" rx="2" fill="#475569"/>
+          
+          <!-- Pantalla LCD (azul claro) -->
+          <rect x="-25" y="10" width="35" height="14" rx="1" fill="#93c5fd"/>
+          
+          <!-- Botones / LED (derecha) -->
+          <rect x="15" y="5" width="15" height="24" rx="2" fill="#1e293b"/>
+          <circle cx="22.5" cy="11" r="3" fill="#94a3b8"/>
+          <circle cx="22.5" cy="22" r="3" fill="#94a3b8"/>
+          
+          <!-- Patas / soportes inferiores -->
+          <rect x="-18" y="40" width="10" height="6" fill="#1e293b"/>
+          <rect x="8" y="40" width="10" height="6" fill="#1e293b"/>
         </g>
-        <text class="box-name" x="390" y="164">Fronius</text>
-        <text class="val" x="390" y="186" id="v-fronius">0 W</text>
+        <text class="box-name" x="390" y="162">Fronius</text>
+        <text class="val" x="390" y="184" id="v-fronius">0 W</text>
       </g>
 
       <!-- BLOQUE GRANDE SOBRANTE -->
@@ -466,6 +557,77 @@ function toggleSidebar(){
     }
   }catch(e){}
 })();
+
+/* ============================================================
+   PWA: INSTALACIÓN Y SERVICE WORKER
+   ============================================================ */
+var deferredPrompt = null;
+
+window.addEventListener('beforeinstallprompt', function(e) {
+  e.preventDefault();
+  deferredPrompt = e;
+  console.log('📲 beforeinstallprompt capturado');
+  var banner = document.getElementById('install-banner');
+  if (banner && !sessionStorage.getItem('install-dismissed')) {
+    banner.classList.add('show');
+  }
+});
+
+function instalarPWA() {
+  if (!deferredPrompt) {
+    var ua = navigator.userAgent.toLowerCase();
+    var msg = 'Para instalar "Mi Casa":\n\n';
+    if (ua.indexOf('iphone') >= 0 || ua.indexOf('ipad') >= 0) {
+      msg += '1. Toca el botón Compartir (cuadrado con flecha)\n2. Selecciona "Añadir a pantalla de inicio"\n3. Toca "Añadir"';
+    } else if (ua.indexOf('android') >= 0) {
+      msg += '1. Abre el menú del navegador (3 puntos)\n2. Selecciona "Instalar aplicación" o "Añadir a pantalla de inicio"';
+    } else {
+      msg += 'Busca la opción "Instalar aplicación" en el menú del navegador';
+    }
+    alert(msg);
+    return;
+  }
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(function(choice) {
+    console.log('Instalación:', choice.outcome);
+    deferredPrompt = null;
+    cerrarBanner();
+  });
+}
+
+function cerrarBanner() {
+  var banner = document.getElementById('install-banner');
+  if (banner) banner.classList.remove('show');
+  sessionStorage.setItem('install-dismissed', '1');
+}
+
+window.addEventListener('appinstalled', function() {
+  console.log('✅ PWA instalada');
+  cerrarBanner();
+});
+
+// Mostrar banner manual si no hay prompt nativo (iOS)
+(function() {
+  var isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  var isMobile = /android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent);
+  if (isMobile && !isStandalone && !sessionStorage.getItem('install-dismissed')) {
+    setTimeout(function() {
+      if (!deferredPrompt) {
+        var banner = document.getElementById('install-banner');
+        if (banner) banner.classList.add('show');
+      }
+    }, 3500);
+  }
+})();
+
+// Service Worker
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('./sw.js')
+      .then(function(reg) { console.log('✅ SW registrado:', reg.scope); })
+      .catch(function(err) { console.warn('⚠️ SW error:', err.message); });
+  });
+}
 </script>
 <script src="supabase-config.js"></script>
 <script src="app.js"></script>
