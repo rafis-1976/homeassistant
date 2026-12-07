@@ -1,5 +1,5 @@
 /* ============================================================
-   APP.JS · Lógica de la interfaz (Con Chart.js)
+   APP.JS · Lógica de la interfaz (Con Chart.js y navegación por días)
    ============================================================ */
 
 const CONFIG = {
@@ -237,32 +237,66 @@ async function pollEstado(){
 }
 
 /* ============================================================
-   GRÁFICO 1: DÍA (Curva apilada con Chart.js)
+   GRÁFICO 1: DÍA (Curva apilada con navegación de fechas)
    ============================================================ */
 let chartDiaInstance = null;
+let fechaGraficoActual = new Date(); // Fecha que se está visualizando
+
+// Navegar con flechas (delta = -1 o +1 día)
+function cambiarDia(delta) {
+  fechaGraficoActual.setDate(fechaGraficoActual.getDate() + delta);
+  cargarGraficoDia();
+}
+
+// Cambiar fecha desde el selector
+function cambiarFechaManual(fechaStr) {
+  if (!fechaStr) return;
+  // Forzamos mediodía para evitar problemas de zona horaria
+  fechaGraficoActual = new Date(fechaStr + 'T12:00:00');
+  cargarGraficoDia();
+}
 
 async function cargarGraficoDia() {
   const canvas = $('canvas-dia');
   if (!canvas) return;
 
   try {
-    const filas = await leerLecturasHoras(26);
-    
-    // Filtrar solo el día actual
+    // 1. Actualizar los controles visuales
+    const fechaStr = fechaMadrid(fechaGraficoActual);
     const hoyStr = fechaMadrid(new Date());
-    const puntosHoy = filas.filter(f => {
+    
+    const inputFecha = $('selector-fecha');
+    if (inputFecha) inputFecha.value = fechaStr;
+    
+    const titulo = $('titulo-grafico-dia');
+    if (titulo) {
+      if (fechaStr === hoyStr) {
+        titulo.textContent = "Consumo y producción (Hoy)";
+      } else {
+        const opciones = { day: 'numeric', month: 'short' };
+        titulo.textContent = "Consumo y producción (" + fechaGraficoActual.toLocaleDateString('es-ES', opciones) + ")";
+      }
+    }
+
+    // 2. Calcular las horas a pedir a Supabase para cubrir la fecha seleccionada
+    const diffTiempo = new Date().getTime() - fechaGraficoActual.getTime();
+    const horasAtras = (diffTiempo / (1000 * 3600)) + 24; 
+
+    const filas = await leerLecturasHoras(horasAtras);
+    
+    // 3. Filtrar solo los datos del día seleccionado
+    const puntosDia = filas.filter(f => {
       const t = parseTs(f.ts);
-      return t && fechaMadrid(t) === hoyStr;
+      return t && fechaMadrid(t) === fechaStr;
     });
 
     const etiquetas = [];
     const dataCasa = [];
     const dataFVCons = [];
     const dataRedImp = [];
-    const dataRedExp = [];
 
-    // Procesar datos para el gráfico
-    puntosHoy.forEach(f => {
+    // 4. Procesar datos para la gráfica
+    puntosDia.forEach(f => {
       const t = parseTs(f.ts);
       const min = minutosMadrid(t);
       etiquetas.push(String(Math.floor(min/60)).padStart(2,'0') + ':' + String(min%60).padStart(2,'0'));
@@ -273,17 +307,15 @@ async function cargarGraficoDia() {
 
       const fvCons = Math.min(casa, solar);
       const redImp = red > 0 ? red : 0;
-      const redExp = red < 0 ? -red : 0;
 
       dataCasa.push(casa);
       dataFVCons.push(fvCons);
       dataRedImp.push(redImp);
-      dataRedExp.push(redExp);
     });
 
-    // Calcular totales para abajo
+    // 5. Calcular totales del día
     let totCons = 0, totFVCons = 0, totFVGen = 0, totFVVend = 0;
-    puntosHoy.forEach(f => {
+    puntosDia.forEach(f => {
       const casa = (+f.casa_w || 0) + (+f.coche_w || 0);
       const solar = +f.solar_w || 0;
       const red = +f.red_w || 0;
@@ -295,6 +327,7 @@ async function cargarGraficoDia() {
 
     actualizarStats('stats-dia', totCons, totFVCons, totFVGen, totFVVend);
 
+    // 6. Dibujar
     if (chartDiaInstance) chartDiaInstance.destroy();
 
     const ctx = canvas.getContext('2d');
@@ -369,7 +402,7 @@ async function cargarGraficoDia() {
 }
 
 /* ============================================================
-   GRÁFICO 2: SEMANA / MES / AÑO (Barras agrupadas con Chart.js)
+   GRÁFICO 2: SEMANA / MES / AÑO (Barras agrupadas)
    ============================================================ */
 let chartPeriodosInstance = null;
 let rangoActual = 'mes';
@@ -383,7 +416,6 @@ async function cargarGraficoPeriodos() {
     if (rangoActual === 'semana') vista = 'balance_semanal';
     if (rangoActual === 'anio') vista = 'balance_anual';
 
-    // Traemos los últimos 15 periodos (o 30 si es mes)
     const limit = rangoActual === 'mes' ? 30 : 15;
     const filas = await supaFetch(`${vista}?order=periodo.desc&limit=${limit}`);
     const datos = filas.reverse();
@@ -402,7 +434,6 @@ async function cargarGraficoPeriodos() {
     const dataFVGen = datos.map(d => d.fv_generada_kwh || 0);
     const dataFVVend = datos.map(d => d.fv_vendida_kwh || 0);
 
-    // Calcular totales
     let totCons = 0, totFVCons = 0, totFVGen = 0, totFVVend = 0;
     datos.forEach(d => {
       totCons += (d.consumo_red_kwh || 0) + (d.fv_consumida_kwh || 0);
@@ -500,7 +531,6 @@ function iniciarSupabase(){
   pollEstado();
   setInterval(pollEstado, CONFIG.SUPABASE.INTERVALO);
 
-  // Iniciar gráficos
   cargarGraficoDia();
   cargarGraficoPeriodos();
 
