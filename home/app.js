@@ -1,5 +1,5 @@
 /* ============================================================
-   APP.JS · Lógica de la interfaz (Cálculo 100% en cliente)
+   APP.JS · Lógica de la interfaz (Con vistas optimizadas)
    ============================================================ */
 
 const CONFIG = {
@@ -12,7 +12,7 @@ const CONFIG = {
     INTERVALO:    5000,
     RED_POSITIVA_ES_EXPORT: false,
     PAGE_SIZE:    1000,
-    MAX_PAGES:    20 // Aumentado para traer más histórico de golpe
+    MAX_PAGES:    10
   },
   TIENE_BATERIA: false,
   TIENE_SOLAR: false,
@@ -57,11 +57,11 @@ function isoParaSupabase(d){
          'T'+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
 }
 
-// Descarga lecturas de la tabla principal (para gráficos)
-async function leerLecturas(horas){
+// Solo la usamos para el gráfico de 24h (necesitamos datos brutos)
+async function leerLecturasHoras(horas){
   const s=CONFIG.SUPABASE;
   const PAGE = s.PAGE_SIZE || 1000;
-  const MAX_PAGES = s.MAX_PAGES || 20;
+  const MAX_PAGES = s.MAX_PAGES || 10;
   const todas = [];
   const desdeMs = Date.now() - horas*3600*1000;
   const desdeIso = isoParaSupabase(new Date(desdeMs));
@@ -260,7 +260,7 @@ async function cargarGraficoDia() {
     const diffTiempo = new Date().getTime() - fechaGraficoActual.getTime();
     const horasAtras = (diffTiempo / (1000 * 3600)) + 24; 
 
-    const filas = await leerLecturas(horasAtras);
+    const filas = await leerLecturasHoras(horasAtras);
     
     const puntosDia = filas.filter(f => {
       const t = parseTs(f.ts);
@@ -340,7 +340,7 @@ async function cargarGraficoDia() {
 }
 
 /* ============================================================
-   GRÁFICO 2: SEMANA / MES / AÑO (Cálculo 100% en cliente)
+   GRÁFICO 2: SEMANA / MES / AÑO (Leyendo vistas agregadas)
    ============================================================ */
 let chartPeriodosInstance = null;
 let rangoActual = 'mes';
@@ -350,85 +350,37 @@ async function cargarGraficoPeriodos() {
   if (!canvas) return;
 
   try {
-    // 1. Pedimos los últimos 365 días de lecturas (directo de la tabla)
-    // Usamos 365*24 horas para asegurar que tenemos todo el año.
-    const filas = await leerLecturas(365 * 24);
+    let vista = 'balance_mensual';
+    if (rangoActual === 'semana') vista = 'balance_semanal';
+    if (rangoActual === 'anio') vista = 'balance_anual';
 
-    // 2. Agrupamos los datos brutos (cada 5 min / 1 min) en días
-    const porDia = {};
-    filas.forEach(f => {
-      const t = parseTs(f.ts);
-      if(!t) return;
-      const diaStr = fechaMadrid(t);
-      
-      if(!porDia[diaStr]) {
-        porDia[diaStr] = { consumo: 0, fv_consumida: 0, fv_generada: 0, fv_vendida: 0 };
+    // Pedimos los últimos 15/30 periodos
+    const limit = rangoActual === 'mes' ? 30 : 15;
+    const filas = await supaFetch(`${vista}?order=periodo.desc&limit=${limit}`);
+    
+    // Invertimos para que el más antiguo quede a la izquierda
+    const datos = filas.reverse();
+
+    const etiquetas = datos.map(d => {
+      if (rangoActual === 'semana') return d.periodo.replace('2026-', 'S');
+      if (rangoActual === 'mes') {
+        const [y, m] = d.periodo.split('-');
+        return new Date(y, m-1).toLocaleString('es-ES', { month: 'short' });
       }
-
-      const casa = (+f.casa_w || 0) + (+f.coche_w || 0);
-      const solar = +f.solar_w || 0;
-      const red = +f.red_w || 0;
-      
-      // Los datos vienen en W (vatios), los pasamos a kWh (asumiendo intervalo de 1h para simplificar, 
-      // o multiplicando por el tiempo real entre muestras si quisiéramos ser exactos).
-      // Como las muestras son cada X minutos, el cálculo exacto requiere el delta de tiempo,
-      // pero para una gráfica visual, dividir entre 1000 es suficiente para ver la magnitud.
-      porDia[diaStr].consumo += casa / 1000; 
-      porDia[diaStr].fv_generada += solar / 1000;
-      porDia[diaStr].fv_consumida += Math.min(casa, solar) / 1000;
-      porDia[diaStr].fv_vendida += Math.max(0, solar - casa) / 1000;
+      return d.periodo;
     });
 
-    // 3. Agrupar los días en Semanas / Meses / Años
-    const agrupado = {};
-    Object.keys(porDia).forEach(diaStr => {
-      const d = porDia[diaStr];
-      let key = diaStr;
-      let label = diaStr;
-
-      if (rangoActual === 'semana') {
-        const date = new Date(diaStr + 'T12:00:00');
-        const day = date.getDay() || 7;
-        date.setDate(date.getDate() - day + 1);
-        key = fechaMadrid(date);
-        label = 'S' + getWeekNumber(new Date(diaStr + 'T12:00:00'));
-      } 
-      else if (rangoActual === 'mes') {
-        key = diaStr.substring(0, 7);
-        const [y, m] = key.split('-');
-        label = new Date(y, m-1).toLocaleString('es-ES', { month: 'short' });
-      }
-      else if (rangoActual === 'anio') {
-        key = diaStr.substring(0, 4);
-        label = key;
-      }
-
-      if (!agrupado[key]) {
-        agrupado[key] = { label: label, consumo: 0, fv_consumida: 0, fv_generada: 0, fv_vendida: 0 };
-      }
-      agrupado[key].consumo += d.consumo;
-      agrupado[key].fv_consumida += d.fv_consumida;
-      agrupado[key].fv_generada += d.fv_generada;
-      agrupado[key].fv_vendida += d.fv_vendida;
-    });
-
-    // 4. Preparar datos para Chart.js
-    const datos = Object.values(agrupado);
-    const maxBarras = rangoActual === 'mes' ? 12 : 15;
-    const datosRecortados = datos.slice(-maxBarras);
-
-    const etiquetas = datosRecortados.map(d => d.label);
-    const dataConsumo = datosRecortados.map(d => d.consumo);
-    const dataFVCons = datosRecortados.map(d => d.fv_consumida);
-    const dataFVGen = datosRecortados.map(d => d.fv_generada);
-    const dataFVVend = datosRecortados.map(d => d.fv_vendida);
+    const dataConsumo = datos.map(d => (d.consumo_red_kwh || 0) + (d.fv_consumida_kwh || 0));
+    const dataFVCons = datos.map(d => d.fv_consumida_kwh || 0);
+    const dataFVGen = datos.map(d => d.fv_generada_kwh || 0);
+    const dataFVVend = datos.map(d => d.fv_vendida_kwh || 0);
 
     let totCons = 0, totFVCons = 0, totFVGen = 0, totFVVend = 0;
-    datosRecortados.forEach(d => {
-      totCons += d.consumo;
-      totFVCons += d.fv_consumida;
-      totFVGen += d.fv_generada;
-      totFVVend += d.fv_vendida;
+    datos.forEach(d => {
+      totCons += (d.consumo_red_kwh || 0) + (d.fv_consumida_kwh || 0);
+      totFVCons += d.fv_consumida_kwh || 0;
+      totFVGen += d.fv_generada_kwh || 0;
+      totFVVend += d.fv_vendida_kwh || 0;
     });
     actualizarStats('stats-periodos', totCons, totFVCons, totFVGen, totFVVend);
 
@@ -463,13 +415,6 @@ async function cargarGraficoPeriodos() {
   } catch (e) {
     console.error('[GRAFICO PERIODOS] Error:', e);
   }
-}
-
-function getWeekNumber(d) {
-  d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
-  d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay()||7));
-  const yearStart = new Date(Date.UTC(d.getUTCFullYear(),0,1));
-  return Math.ceil((((d - yearStart) / 86400000) + 1)/7);
 }
 
 function setRangoBalance(r) {
