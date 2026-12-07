@@ -1,5 +1,5 @@
 /* ============================================================
-   APP.JS · Lógica de la interfaz (Con Chart.js y navegación por días)
+   APP.JS · Lógica de la interfaz (Con Chart.js y agrupación manual)
    ============================================================ */
 
 const CONFIG = {
@@ -10,6 +10,7 @@ const CONFIG = {
     TABLA_ESTADO: 'estado_actual',
     TABLA_HIST:   'lecturas',
     VISTA_CURVA:  'curva_horaria',
+    VISTA_BALANCE: 'balance_diario', // Usamos la diaria como fuente
     INTERVALO:    5000,
     RED_POSITIVA_ES_EXPORT: false,
     PAGE_SIZE:    1000,
@@ -39,15 +40,9 @@ function parseTs(s){
 
 const fmtW = kw => Math.round((kw||0)*1000) + ' W';
 
-/* ============================================================
-   ESTADO ENERGÉTICO
-   ============================================================ */
 const E={sol:0,casa:0,coche:0,cocheOn:false,cocheDeseada:7.4,cocheModo:'max',
   exp:0,imp:0,bat:65,energiaDiaKwh:0,kwhCoche:0};
 
-/* ============================================================
-   SUPABASE
-   ============================================================ */
 async function supaFetch(path){
   const s=CONFIG.SUPABASE;
   if(!s.URL || !s.KEY) throw new Error('Supabase no configurado');
@@ -87,18 +82,12 @@ async function leerLecturasHoras(horas){
   return todas.reverse();
 }
 
-/* ============================================================
-   HELPERS
-   ============================================================ */
 function pintaS(el){ if(!el)return; const a=+el.min,b=+el.max,v=+el.value; el.style.setProperty('--p',((v-a)/(b-a)*100)+'%'); }
 function pFlujo(el,on,col,p){ if(!el)return;el.classList.toggle('on',on);if(!on)return; el.style.stroke=col;el.style.filter='drop-shadow(0 0 5px '+col+')'; el.style.animationDuration=Math.max(.5,1.5-p*.15).toFixed(2)+'s'; }
 function setTxt(id,t){const e=$(id);if(e)e.textContent=t}
 function addClass(id,c){const e=$(id);if(e)e.classList.add(c)}
 function toggleClass(id,c,v){const e=$(id);if(e)e.classList.toggle(c,v)}
 
-/* ============================================================
-   VISIBILIDAD (Ajustes de la UI superior)
-   ============================================================ */
 function aplicarVisibilidadSecciones(){
   if(!CONFIG.TIENE_SOLAR){
     const vSolar = $('v-solar'); if(vSolar) vSolar.textContent = '—';
@@ -149,9 +138,6 @@ function aplicarVisibilidadSecciones(){
   }
 }
 
-/* ============================================================
-   RENDER ESTADO ACTUAL
-   ============================================================ */
 function renderE(){
   const{sol,casa,coche,exp,imp}=E;
   setTxt('v-solar',  CONFIG.TIENE_SOLAR ? fmtW(sol) : '—');
@@ -232,7 +218,7 @@ function aplicarEstado(fila){
 async function pollEstado(){
   try{
     const f=await leerEstadoActual();
-    if(f){aplicarEstado(f);} else {}
+    if(f){aplicarEstado(f);}
   }catch(e){console.warn('Supabase:',e.message)}
 }
 
@@ -240,18 +226,15 @@ async function pollEstado(){
    GRÁFICO 1: DÍA (Curva apilada con navegación de fechas)
    ============================================================ */
 let chartDiaInstance = null;
-let fechaGraficoActual = new Date(); // Fecha que se está visualizando
+let fechaGraficoActual = new Date();
 
-// Navegar con flechas (delta = -1 o +1 día)
 function cambiarDia(delta) {
   fechaGraficoActual.setDate(fechaGraficoActual.getDate() + delta);
   cargarGraficoDia();
 }
 
-// Cambiar fecha desde el selector
 function cambiarFechaManual(fechaStr) {
   if (!fechaStr) return;
-  // Forzamos mediodía para evitar problemas de zona horaria
   fechaGraficoActual = new Date(fechaStr + 'T12:00:00');
   cargarGraficoDia();
 }
@@ -261,7 +244,6 @@ async function cargarGraficoDia() {
   if (!canvas) return;
 
   try {
-    // 1. Actualizar los controles visuales
     const fechaStr = fechaMadrid(fechaGraficoActual);
     const hoyStr = fechaMadrid(new Date());
     
@@ -278,13 +260,11 @@ async function cargarGraficoDia() {
       }
     }
 
-    // 2. Calcular las horas a pedir a Supabase para cubrir la fecha seleccionada
     const diffTiempo = new Date().getTime() - fechaGraficoActual.getTime();
     const horasAtras = (diffTiempo / (1000 * 3600)) + 24; 
 
     const filas = await leerLecturasHoras(horasAtras);
     
-    // 3. Filtrar solo los datos del día seleccionado
     const puntosDia = filas.filter(f => {
       const t = parseTs(f.ts);
       return t && fechaMadrid(t) === fechaStr;
@@ -295,7 +275,6 @@ async function cargarGraficoDia() {
     const dataFVCons = [];
     const dataRedImp = [];
 
-    // 4. Procesar datos para la gráfica
     puntosDia.forEach(f => {
       const t = parseTs(f.ts);
       const min = minutosMadrid(t);
@@ -313,7 +292,6 @@ async function cargarGraficoDia() {
       dataRedImp.push(redImp);
     });
 
-    // 5. Calcular totales del día
     let totCons = 0, totFVCons = 0, totFVGen = 0, totFVVend = 0;
     puntosDia.forEach(f => {
       const casa = (+f.casa_w || 0) + (+f.coche_w || 0);
@@ -327,7 +305,6 @@ async function cargarGraficoDia() {
 
     actualizarStats('stats-dia', totCons, totFVCons, totFVGen, totFVVend);
 
-    // 6. Dibujar
     if (chartDiaInstance) chartDiaInstance.destroy();
 
     const ctx = canvas.getContext('2d');
@@ -402,7 +379,7 @@ async function cargarGraficoDia() {
 }
 
 /* ============================================================
-   GRÁFICO 2: SEMANA / MES / AÑO (Barras agrupadas)
+   GRÁFICO 2: SEMANA / MES / AÑO (Agrupación manual desde balance_diario)
    ============================================================ */
 let chartPeriodosInstance = null;
 let rangoActual = 'mes';
@@ -412,37 +389,80 @@ async function cargarGraficoPeriodos() {
   if (!canvas) return;
 
   try {
-    let vista = 'balance_mensual';
-    if (rangoActual === 'semana') vista = 'balance_semanal';
-    if (rangoActual === 'anio') vista = 'balance_anual';
+    // 1. Descargamos los datos diarios de los últimos 365 días
+    // para tener suficiente histórico para agrupar por meses y años.
+    const haceUnAno = new Date();
+    haceUnAno.setDate(haceUnAno.getDate() - 365);
+    const desdeStr = fechaMadrid(haceUnAno);
+    
+    // Llamamos a la vista diaria que sí tenemos segura
+    const path = `${CONFIG.SUPABASE.VISTA_BALANCE}?periodo=gte.${desdeStr}&order=periodo.asc`;
+    const filas = await supaFetch(path);
 
-    const limit = rangoActual === 'mes' ? 30 : 15;
-    const filas = await supaFetch(`${vista}?order=periodo.desc&limit=${limit}`);
-    const datos = filas.reverse();
+    // 2. Agrupar en el cliente según el rango
+    const agrupado = {};
+    
+    filas.forEach(d => {
+      let key = d.periodo; // formato YYYY-MM-DD
+      let label = d.periodo;
 
-    const etiquetas = datos.map(d => {
-      if (rangoActual === 'semana') return d.periodo.replace('2026-', 'S');
-      if (rangoActual === 'mes') {
-        const [y, m] = d.periodo.split('-');
-        return new Date(y, m-1).toLocaleString('es-ES', { month: 'short' });
+      if (rangoActual === 'semana') {
+        // Calcular semana ISO
+        const date = new Date(d.periodo + 'T12:00:00');
+        const day = date.getDay() || 7; // Lunes=1
+        date.setDate(date.getDate() - day + 1);
+        key = fechaMadrid(date); // Lunes de esa semana
+        label = 'S' + getWeekNumber(new Date(d.periodo + 'T12:00:00'));
+      } 
+      else if (rangoActual === 'mes') {
+        key = d.periodo.substring(0, 7); // YYYY-MM
+        const [y, m] = key.split('-');
+        label = new Date(y, m-1).toLocaleString('es-ES', { month: 'short' });
       }
-      return d.periodo;
+      else if (rangoActual === 'anio') {
+        key = d.periodo.substring(0, 4); // YYYY
+        label = key;
+      }
+
+      if (!agrupado[key]) {
+        agrupado[key] = {
+          label: label,
+          consumo: 0,
+          fv_consumida: 0,
+          fv_generada: 0,
+          fv_vendida: 0
+        };
+      }
+
+      // Sumamos los valores (redondeando a kWh para que no haya decimales infinitos)
+      agrupado[key].consumo += (d.consumo_red_kwh || 0) + (d.fv_consumida_kwh || 0);
+      agrupado[key].fv_consumida += (d.fv_consumida_kwh || 0);
+      agrupado[key].fv_generada += (d.fv_generada_kwh || 0);
+      agrupado[key].fv_vendida += (d.fv_vendida_kwh || 0);
     });
 
-    const dataConsumo = datos.map(d => (d.consumo_red_kwh || 0) + (d.fv_consumida_kwh || 0));
-    const dataFVCons = datos.map(d => d.fv_consumida_kwh || 0);
-    const dataFVGen = datos.map(d => d.fv_generada_kwh || 0);
-    const dataFVVend = datos.map(d => d.fv_vendida_kwh || 0);
+    // Convertir a array y limitar el número de barras (ej. últimos 12-15)
+    const datos = Object.values(agrupado);
+    const maxBarras = rangoActual === 'mes' ? 12 : 15;
+    const datosRecortados = datos.slice(-maxBarras);
 
+    const etiquetas = datosRecortados.map(d => d.label);
+    const dataConsumo = datosRecortados.map(d => d.consumo);
+    const dataFVCons = datosRecortados.map(d => d.fv_consumida);
+    const dataFVGen = datosRecortados.map(d => d.fv_generada);
+    const dataFVVend = datosRecortados.map(d => d.fv_vendida);
+
+    // 3. Calcular totales para abajo
     let totCons = 0, totFVCons = 0, totFVGen = 0, totFVVend = 0;
-    datos.forEach(d => {
-      totCons += (d.consumo_red_kwh || 0) + (d.fv_consumida_kwh || 0);
-      totFVCons += d.fv_consumida_kwh || 0;
-      totFVGen += d.fv_generada_kwh || 0;
-      totFVVend += d.fv_vendida_kwh || 0;
+    datosRecortados.forEach(d => {
+      totCons += d.consumo;
+      totFVCons += d.fv_consumida;
+      totFVGen += d.fv_generada;
+      totFVVend += d.fv_vendida;
     });
     actualizarStats('stats-periodos', totCons, totFVCons, totFVGen, totFVVend);
 
+    // 4. Dibujar gráfico
     if (chartPeriodosInstance) chartPeriodosInstance.destroy();
 
     const ctx = canvas.getContext('2d');
@@ -488,6 +508,14 @@ async function cargarGraficoPeriodos() {
   }
 }
 
+// Helper para sacar la semana ISO
+function getWeekNumber(d) {
+  d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay()||7));
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(),0,1));
+  return Math.ceil((((d - yearStart) / 86400000) + 1)/7);
+}
+
 function setRangoBalance(r) {
   rangoActual = r;
   document.querySelectorAll('.range-btn').forEach(b => {
@@ -498,9 +526,6 @@ function setRangoBalance(r) {
   cargarGraficoPeriodos();
 }
 
-/* ============================================================
-   HELPERS DE ESTADÍSTICAS
-   ============================================================ */
 function actualizarStats(idElemento, totCons, totFVCons, totFVGen, totFVVend) {
   const el = $(idElemento);
   if (!el) return;
