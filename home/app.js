@@ -142,16 +142,42 @@ const E={sol:0,casa:0,coche:0,cocheOn:false,cocheDeseada:7.4,cocheModo:'max',
    ============================================================ */
 async function supaFetch(path){
   const s=CONFIG.SUPABASE;
-  const r=await fetch(s.URL+'/rest/v1/'+path,{
+  if(!s.URL || !s.KEY){
+    console.error('[SUPA] Falta URL o KEY de Supabase. ¿Se cargó supabase-config.js?');
+    throw new Error('Supabase no configurado');
+  }
+  const url = s.URL+'/rest/v1/'+path;
+  console.log('[SUPA] GET', url);
+
+  const r=await fetch(url,{
     headers:{'apikey':s.KEY,'Authorization':'Bearer '+s.KEY,'Content-Type':'application/json'}
   });
-  if(!r.ok){const t=await r.text();throw new Error('Supabase '+r.status+': '+t)}
-  return r.json();
+  const text = await r.text();
+  if(!r.ok){
+    console.error('[SUPA] Error', r.status, text);
+    throw new Error('Supabase '+r.status+': '+text);
+  }
+  let data;
+  try { data = JSON.parse(text); } catch(e) { data = text; }
+  console.log('[SUPA] Respuesta:', Array.isArray(data) ? data.length+' filas' : data);
+  if(Array.isArray(data) && data.length > 0){
+    console.log('[SUPA] Primera fila:', data[0]);
+    console.log('[SUPA] Última fila:', data[data.length-1]);
+  }
+  return data;
 }
 
 async function leerEstadoActual(){
   const d=await supaFetch(CONFIG.SUPABASE.TABLA_ESTADO+'?id=eq.1&select=*');
   return d&&d[0]?d[0]:null;
+}
+
+/* ✅ CORREGIDO: filtro de fecha sin milisegundos ni 'Z' */
+function isoParaSupabase(d){
+  // Devuelve YYYY-MM-DDTHH:mm:ss (sin ms, sin Z, sin timezone)
+  const pad=n=>String(n).padStart(2,'0');
+  return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+
+         'T'+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
 }
 
 async function leerLecturasHoras(horas){
@@ -160,20 +186,22 @@ async function leerLecturasHoras(horas){
   const MAX_PAGES = s.MAX_PAGES || 10;
   const todas = [];
   const desdeMs = Date.now() - horas*3600*1000;
-  const desdeIso = new Date(desdeMs).toISOString();
+  const desdeIso = isoParaSupabase(new Date(desdeMs));
+  console.log('[LECTURAS] desde', desdeIso, 'hasta ahora · paginado', PAGE, 'x', MAX_PAGES);
 
   let offset = 0;
   for(let p=0; p<MAX_PAGES; p++){
-    const filas = await supaFetch(
-      s.TABLA_HIST+'?select=ts,solar_w,casa_w,red_w,coche_w'+
-      '&ts=gte.'+desdeIso+
-      '&order=ts.desc&limit='+PAGE+'&offset='+offset
-    );
+    const path = s.TABLA_HIST+'?select=ts,solar_w,casa_w,red_w,coche_w'+
+                 '&ts=gte.'+encodeURIComponent(desdeIso)+
+                 '&order=ts.desc&limit='+PAGE+'&offset='+offset;
+    const filas = await supaFetch(path);
+    console.log('[LECTURAS] página', p+1, '→', filas ? filas.length : 0, 'filas');
     if(!filas || !filas.length) break;
     todas.push(...filas);
     if(filas.length < PAGE) break;
     offset += PAGE;
   }
+  console.log('[LECTURAS] TOTAL:', todas.length);
   return todas.reverse();
 }
 
@@ -181,9 +209,10 @@ async function leerCurvaDias(dias){
   const s=CONFIG.SUPABASE;
   const desde=new Date(); desde.setDate(desde.getDate()-(dias-1));
   const desdeStr=fechaMadrid(desde);
-  return await supaFetch(
-    s.VISTA_CURVA+'?dia=gte.'+desdeStr+'&order=dia.asc,hora.asc'
-  );
+  const path = s.VISTA_CURVA+'?dia=gte.'+desdeStr+'&order=dia.asc,hora.asc';
+  const filas = await supaFetch(path);
+  console.log('[CURVA] Días', dias, 'desde', desdeStr, '→', filas.length, 'filas');
+  return filas;
 }
 
 /* ============================================================
@@ -228,21 +257,16 @@ function toggleClass(id,c,v){const e=$(id);if(e)e.classList.toggle(c,v)}
    OCULTAR SECCIONES QUE NO APLICAN
    ============================================================ */
 function aplicarVisibilidadSecciones(){
-  // --- Solar / Fronius (ocultar SOLO lo que es solar, NO la gráfica) ---
   if(!CONFIG.TIENE_SOLAR){
-    // Ocultar nodos del SVG
     ['n-solar','n-fronius','g-sobrante'].forEach(id=>{
       const el=$(id); if(el) el.style.display='none';
     });
-    // Ocultar flechas de flujo solar
     ['f-solar','f-export','f-import','f-export-direct'].forEach(id=>{
       const el=$(id); if(el) el.style.display='none';
     });
-    // Ocultar labels de flujo
     document.querySelectorAll('.wire-lbl').forEach(el=>el.style.display='none');
     document.querySelectorAll('.wire-export').forEach(el=>el.style.display='none');
 
-    // Ocultar tarjeta completa de Energía solar (con el SVG)
     const energyCard = document.querySelector('.energy-card');
     if(energyCard){
       energyCard.style.display='none';
@@ -250,18 +274,13 @@ function aplicarVisibilidadSecciones(){
       if(titulo && titulo.classList.contains('section-title')) titulo.style.display='none';
     }
 
-    // Ocultar tarjeta del inversor Fronius
     document.querySelectorAll('.grid .card').forEach(el=>{
       if(el.querySelector('#fron-prod')) el.style.display='none';
     });
 
-    // 🔧 FIX GRÁFICO: NO ocultar chart-det-card, se muestra igual
-
-    // Ocultar series de solar y venta de los botones
     document.querySelectorAll('.serie-btn[data-serie="solar"]').forEach(b=>b.style.display='none');
     document.querySelectorAll('.serie-btn[data-serie="venta"]').forEach(b=>b.style.display='none');
 
-    // Ocultar "Producción vs consumo" y "Resumen semanal" (solo solar)
     document.querySelectorAll('.bars').forEach(bars=>{
       const card = bars.closest('.card');
       if(card) card.style.display='none';
@@ -270,7 +289,6 @@ function aplicarVisibilidadSecciones(){
       if(card.querySelector('#sem-prod')) card.style.display='none';
     });
 
-    // Ocultar "Impacto ambiental" (solo solar)
     document.querySelectorAll('.section-title').forEach(t=>{
       if(t.textContent.includes('Impacto ambiental')) t.style.display='none';
     });
@@ -285,7 +303,6 @@ function aplicarVisibilidadSecciones(){
     });
   }
 
-  // --- Coche eléctrico ---
   if(!CONFIG.TIENE_COCHE){
     ['n-coche'].forEach(id=>{
       const el=$(id); if(el) el.style.display='none';
@@ -301,7 +318,6 @@ function aplicarVisibilidadSecciones(){
     document.querySelectorAll('.serie-btn[data-serie="coche"]').forEach(b=>b.style.display='none');
   }
 
-  // --- Batería ---
   if(!CONFIG.TIENE_BATERIA){
     const nBat = $('n-bat'); if(nBat) nBat.style.display='none';
     const cardBat = $('card-bat'); if(cardBat) cardBat.style.display='none';
@@ -485,7 +501,6 @@ function curve(p){
 }
 
 function dibujarChartDet(){
-  // 🔧 FIX GRÁFICO: siempre pintamos (antes había un return si no hay solar)
   const svg=$('chart-det');
   if(!svg) return;
   let gBars = svg.querySelector('#chart-det-bars');
@@ -506,7 +521,6 @@ function dibujarChartDet(){
 }
 
 function dibujar24hLineas(gBars){
-  // 🔧 FIX GRÁFICO: ya no salimos si no hay solar
   const puntos = prepararPuntos24h(ChartDet.crudo);
   const W=900,H=340,pL=50,pR=20,pT=20,pB=40;
   const innerW=W-pL-pR, innerH=H-pT-pB;
@@ -514,7 +528,7 @@ function dibujar24hLineas(gBars){
 
   if(puntos.length === 0){
     $('chart-det-grid').innerHTML='<text x="'+W/2+'" y="'+(H/2-10)+'" text-anchor="middle" fill="#9aa0a6" font-size="14">Sin datos disponibles</text>'+
-      '<text x="'+W/2+'" y="'+(H/2+15)+'" text-anchor="middle" fill="#6b7280" font-size="12">Comprueba que Home Assistant sigue enviando datos</text>';
+      '<text x="'+W/2+'" y="'+(H/2+15)+'" text-anchor="middle" fill="#6b7280" font-size="12">Comprueba la consola (F12) — logs [LECTURAS]</text>';
     ['det-area-solar','det-area-venta','det-line-solar','det-line-casa','det-line-coche']
       .forEach(id=>{const e=$(id); if(e) e.setAttribute('d','')});
     const st=$('chart-det-stats'); if(st) st.innerHTML='';
@@ -562,7 +576,6 @@ function dibujar24hLineas(gBars){
     return pts.length>1?curve(pts):'';
   };
 
-  // 🔧 FIX GRÁFICO: solo pintamos solar/venta si TIENE_SOLAR
   const dSolar = (CONFIG.TIENE_SOLAR && Series.visible('solar')) ? linea(p=>p.solar) : '';
   const dCasa  = Series.visible('casa')  ? linea(p=>p.casa)  : '';
   const dCoche = (CONFIG.TIENE_COCHE && Series.visible('coche')) ? linea(p=>p.coche,v=>v>0.01) : '';
@@ -610,7 +623,6 @@ function dibujar24hLineas(gBars){
 }
 
 function dibujar7dBarras(gBars){
-  // 🔧 FIX GRÁFICO: ya no salimos si no hay solar
   const datos = prepararPuntos7d(ChartDet.crudo);
   const W=900,H=340,pL=50,pR=20,pT=20,pB=60;
   const innerW=W-pL-pR, innerH=H-pT-pB;
@@ -707,7 +719,6 @@ function calcularEnergia7d(filas){
 }
 
 function pintarStatsEnergia(energia, etiquetaRango, puntos){
-  // 🔧 FIX GRÁFICO: ya no salimos si no hay solar
   const el=$('chart-det-stats'); if(!el) return;
   const {consumida, producida, comprada, vertida} = energia;
 
@@ -844,18 +855,26 @@ function posicionarTooltip(tt,evt,rect){
 }
 
 async function cargarChartDet(){
-  // 🔧 FIX GRÁFICO: ya no salimos si no hay solar
   try{
     if(ChartDet.rango==='24h'){
       const filas = await leerLecturasHoras(26);
+      console.log('[CHART] Filas crudas 24h:', filas.length);
       ChartDet.crudo = filas;
     } else {
       const filas = await leerCurvaDias(7);
+      console.log('[CHART] Filas crudas 7d:', filas.length);
       ChartDet.crudo = filas;
     }
     dibujarChartDet();
   }catch(e){
-    console.warn('Error chart det:',e.message);
+    console.error('[CHART] Error cargando datos:', e.message);
+    // 🔧 Mostrar error visible en el gráfico
+    const svg=$('chart-det');
+    if(svg){
+      $('chart-det-grid').innerHTML='<text x="450" y="160" text-anchor="middle" fill="#ef5350" font-size="14">⚠️ Error cargando datos</text>'+
+        '<text x="450" y="185" text-anchor="middle" fill="#9aa0a6" font-size="12">'+String(e.message||e).slice(0,80)+'</text>'+
+        '<text x="450" y="210" text-anchor="middle" fill="#6b7280" font-size="11">Mira la consola (F12) para más detalles</text>';
+    }
   }
 }
 function setRango(r){
@@ -982,12 +1001,10 @@ function iniciarSupabase(){
   pollEstado();
   setInterval(pollEstado, CONFIG.SUPABASE.INTERVALO);
 
-  // 🔧 FIX GRÁFICO: siempre cargamos la gráfica, tenga o no solar
   cargarChartDet();
   setInterval(cargarChartDet, 60000);
   initHoverChartDet();
 
-  // Barras semanales solo si hay solar
   if(CONFIG.TIENE_SOLAR){
     cargarSemana();
     setInterval(cargarSemana, 300000);
