@@ -12,14 +12,12 @@
 
 <aside class="sidebar" id="sidebar">
   <button class="collapse-btn" id="collapse-btn" title="Minimizar menú" onclick="toggleSidebar()">«</button>
-
   <div class="brand">
     <a href="../index.html" class="brand-link">
       <div class="brand-icon">🏠</div>
       <div class="brand-text"><h1>Mi Casa</h1><span>Panel de control</span></div>
     </a>
   </div>
-
   <nav class="nav">
     <a href="index.html" class="nav-item" title="Resumen"><span class="ico">⊞</span><span class="nav-text">Resumen</span></a>
     <a href="iluminacion.html" class="nav-item" title="Iluminación"><span class="ico">💡</span><span class="nav-text">Iluminación</span></a>
@@ -29,7 +27,6 @@
     <a href="energia.html" class="nav-item active" title="Energía"><span class="ico">📊</span><span class="nav-text">Energía</span></a>
     <a href="ajustes.html" class="nav-item" title="Ajustes"><span class="ico">⚙️</span><span class="nav-text">Ajustes</span></a>
   </nav>
-
   <div class="sidebar-footer">
     <div class="user">
       <div class="avatar">AD</div>
@@ -68,7 +65,6 @@
       </div>
       <span class="badge" id="tar-badge">—</span>
     </div>
-
     <div class="tariff-grid">
       <div class="tariff-item"><small>Tarifa actual</small><b id="tar-periodo">—</b></div>
       <div class="tariff-item"><small>Precio consumo</small><b id="tar-precio">—</b></div>
@@ -101,26 +97,19 @@
     <svg class="flow-svg flow-svg-cards" viewBox="0 0 1200 440">
       <defs>
         <radialGradient id="sunGrad" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#fff59d"/>
-          <stop offset="60%" stop-color="#ffc107"/>
-          <stop offset="100%" stop-color="#ff9800"/>
+          <stop offset="0%" stop-color="#fff59d"/><stop offset="60%" stop-color="#ffc107"/><stop offset="100%" stop-color="#ff9800"/>
         </radialGradient>
         <linearGradient id="panelGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#1e5c8a"/>
-          <stop offset="100%" stop-color="#0d3a5c"/>
+          <stop offset="0%" stop-color="#1e5c8a"/><stop offset="100%" stop-color="#0d3a5c"/>
         </linearGradient>
         <linearGradient id="froniusBody" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#232833"/>
-          <stop offset="100%" stop-color="#15181e"/>
+          <stop offset="0%" stop-color="#232833"/><stop offset="100%" stop-color="#15181e"/>
         </linearGradient>
       </defs>
 
-      <path class="wire-h" d="M220,130 L 300,130"/>
-      <path class="wire-h" d="M480,130 L 560,130"/>
-      <path class="wire-h" d="M740,130 L 820,130"/>
-      <path class="wire-h" d="M650,200 L 650,240"/>
+      <path class="wire-h" d="M220,130 L 300,130"/><path class="wire-h" d="M480,130 L 560,130"/>
+      <path class="wire-h" d="M740,130 L 820,130"/><path class="wire-h" d="M650,200 L 650,240"/>
       <path class="wire-h" id="w-bat" d="M130,200 L 130,255" style="display:none"/>
-
       <path class="wire-export" d="M 390,60 L 390,25 L 910,25 L 910,60"/>
       <text class="wire-lbl" x="650" y="16">⬆️ Exportación directa FV → Red</text>
 
@@ -133,22 +122,16 @@
       <path id="f-bat-in"  class="flow rev" d="M130,200 L 130,255" style="display:none"/>
       <path id="f-bat-out" class="flow"     d="M130,200 L 130,255" style="display:none"/>
 
-      <!-- SOLAR -->
       <g class="node" id="n-solar">
         <rect class="box" x="40" y="60" width="180" height="140" rx="16"/>
         <g transform="translate(130,108)">
           <g class="rays" stroke="#ffc107" stroke-width="1.5" stroke-linecap="round">
-            <line x1="0" y1="-16" x2="0" y2="-19"/>
-            <line x1="0" y1="16" x2="0" y2="19"/>
-            <line x1="-16" y1="0" x2="-19" y2="0"/>
-            <line x1="16" y1="0" x2="19" y2="0"/>
-            <line x1="-11" y1="-11" x2="-13" y2="-13"/>
-            <line x1="11" y1="11" x2="13" y2="13"/>
-            <line x1="-11" y1="11" x2="-13" y2="13"/>
-            <line x1="11" y1="-11" x2="13" y2="-13"/>
+            <line x1="0" y1="-16" x2="0" y2="-19"/><line x1="0" y1="16" x2="0" y2="19"/>
+            <line x1="-16" y1="0" x2="-19" y2="0"/><line x1="16" y1="0" x2="19" y2="0"/>
+            <line x1="-11" y1="-11" x2="-13" y2="-13"/><line x1="11" y1="11" x2="13" y2="13"/>
+            <line x1="-11" y1="11" x2="-13" y2="13"/><line x1="11" y1="-11" x2="13" y2="-13"/>
           </g>
-          <circle r="11" fill="url(#sunGrad)"/>
-          <circle r="6" fill="#fff59d" opacity=".75"/>
+          <circle r="11" fill="url(#sunGrad)"/><circle r="6" fill="#fff59d" opacity=".75"/>
           <g transform="translate(0,26)">
             <polygon points="-34,-4 34,-4 28,10 -28,10" fill="url(#panelGrad)" stroke="#4fc3f7" stroke-width=".9"/>
             <line x1="-34" y1="1" x2="34" y2="1" stroke="#4fc3f7" stroke-width=".4" opacity=".6"/>
@@ -158,11 +141,9 @@
             <polygon points="-34,-4 34,-4 28,10 -28,10" fill="url(#sunGrad)" opacity=".15" class="panel-glow"/>
           </g>
         </g>
-        <text class="box-name" x="130" y="164">Solar</text>
-        <text class="val" x="130" y="186" id="v-solar">0 W</text>
+        <text class="box-name" x="130" y="164">Solar</text><text class="val" x="130" y="186" id="v-solar">0 W</text>
       </g>
 
-      <!-- FRONIUS (Dibujo mejorado) -->
       <g class="node" id="n-fronius">
         <rect class="box" x="300" y="60" width="180" height="140" rx="16"/>
         <g transform="translate(390, 100)">
@@ -170,16 +151,12 @@
           <rect x="-30" y="5" width="60" height="24" rx="2" fill="#475569"/>
           <rect x="-25" y="10" width="35" height="14" rx="1" fill="#93c5fd"/>
           <rect x="15" y="5" width="15" height="24" rx="2" fill="#1e293b"/>
-          <circle cx="22.5" cy="11" r="3" fill="#94a3b8"/>
-          <circle cx="22.5" cy="22" r="3" fill="#94a3b8"/>
-          <rect x="-18" y="40" width="10" height="6" fill="#1e293b"/>
-          <rect x="8" y="40" width="10" height="6" fill="#1e293b"/>
+          <circle cx="22.5" cy="11" r="3" fill="#94a3b8"/><circle cx="22.5" cy="22" r="3" fill="#94a3b8"/>
+          <rect x="-18" y="40" width="10" height="6" fill="#1e293b"/><rect x="8" y="40" width="10" height="6" fill="#1e293b"/>
         </g>
-        <text class="box-name" x="390" y="162">Fronius</text>
-        <text class="val" x="390" y="184" id="v-fronius">0 W</text>
+        <text class="box-name" x="390" y="162">Fronius</text><text class="val" x="390" y="184" id="v-fronius">0 W</text>
       </g>
 
-      <!-- BLOQUE GRANDE SOBRANTE -->
       <g class="sobrante-g" id="g-sobrante">
         <rect class="box-sobrante" x="40" y="220" width="440" height="150" rx="16"/>
         <text class="lbl-sobrante" x="260" y="248">POTENCIA SOBRANTE</text>
@@ -188,7 +165,6 @@
         <text class="sub-sobrante" x="260" y="352" id="v-sub-sobrante">—</text>
       </g>
 
-      <!-- CASA -->
       <g class="node" id="n-casa">
         <rect class="box" x="560" y="60" width="180" height="140" rx="16"/>
         <g transform="translate(650,112)">
@@ -202,11 +178,9 @@
           <rect x="-22" y="10" width="11" height="11" fill="#ffc107" opacity=".8" class="ventana ventana-1"/>
           <rect x="11" y="10" width="11" height="11" fill="#ffc107" opacity=".8" class="ventana ventana-2"/>
         </g>
-        <text class="box-name" x="650" y="164">Vivienda</text>
-        <text class="val" x="650" y="186" id="v-casa">0 W</text>
+        <text class="box-name" x="650" y="164">Vivienda</text><text class="val" x="650" y="186" id="v-casa">0 W</text>
       </g>
 
-      <!-- RED -->
       <g class="node" id="n-red">
         <rect class="box" x="820" y="60" width="180" height="140" rx="16"/>
         <g transform="translate(910,105)">
@@ -227,11 +201,9 @@
           <circle cx="20" cy="-28" r="2.3" fill="#4fc3f7" class="spark spark-5"/>
           <line x1="-24" y1="26" x2="24" y2="26" stroke="#4fc3f7" stroke-width="1.8" stroke-linecap="round"/>
         </g>
-        <text class="box-name" x="910" y="164">Red eléctrica</text>
-        <text class="val" x="910" y="186" id="v-red">0 W</text>
+        <text class="box-name" x="910" y="164">Red eléctrica</text><text class="val" x="910" y="186" id="v-red">0 W</text>
       </g>
 
-      <!-- COCHE -->
       <g class="node" id="n-coche">
         <rect class="box" x="560" y="240" width="180" height="90" rx="16"/>
         <g transform="translate(610,285)">
@@ -242,11 +214,9 @@
           <circle cx="16" cy="12" r="5.5" fill="#0f1115" stroke="#b388ff" stroke-width="1.2"/>
           <path d="M-3,-22 L-5,-15 L0,-15 L-3,-8" fill="none" stroke="#ffc107" stroke-width="2" stroke-linecap="round" class="bolt"/>
         </g>
-        <text class="box-name" x="680" y="285" text-anchor="start">Coche</text>
-        <text class="val" x="680" y="307" text-anchor="start" id="v-coche">0 W</text>
+        <text class="box-name" x="680" y="285" text-anchor="start">Coche</text><text class="val" x="680" y="307" text-anchor="start" id="v-coche">0 W</text>
       </g>
 
-      <!-- BATERÍA (oculta) -->
       <g class="node" id="n-bat" style="display:none">
         <rect class="box" x="40" y="240" width="180" height="90" rx="16"/>
         <g transform="translate(90,285)">
@@ -255,32 +225,19 @@
           <rect x="-14" y="-18" width="28" height="32" rx="1" fill="#4caf50" opacity=".7"/>
           <rect x="-7" y="-31" width="14" height="5" rx="1" fill="#4caf50"/>
         </g>
-        <text class="box-name" x="160" y="285" text-anchor="start">Batería</text>
-        <text class="val" x="160" y="307" text-anchor="start" id="v-bat">0 %</text>
+        <text class="box-name" x="160" y="285" text-anchor="start">Batería</text><text class="val" x="160" y="307" text-anchor="start" id="v-bat">0 %</text>
       </g>
     </svg>
 
     <div class="flow-controls">
-      <div class="ctrl">
-        <label>Producción solar <b id="lbl-solar">0 W</b></label>
-        <input type="range" class="slider" id="in-solar" min="0" max="7" step="0.1" value="3">
-      </div>
-      <div class="ctrl">
-        <label>Consumo vivienda <b id="lbl-casa">0 W</b></label>
-        <input type="range" class="slider" id="in-casa" min="0" max="7" step="0.1" value="1.5">
-      </div>
-      <div class="ctrl">
-        <label style="display:flex;align-items:center;justify-content:space-between;gap:10px">
-          <span style="display:flex;align-items:center;gap:8px">🚗 Coche <span class="toggle toggle-sm" id="t-coche" onclick="tCoche(this)"></span></span>
-          <b id="lbl-coche">0 W</b>
-        </label>
-        <input type="range" class="slider" id="in-coche" min="0" max="11" step="0.1" value="7.4">
-      </div>
+      <div class="ctrl"><label>Producción solar <b id="lbl-solar">0 W</b></label><input type="range" class="slider" id="in-solar" min="0" max="7" step="0.1" value="3"></div>
+      <div class="ctrl"><label>Consumo vivienda <b id="lbl-casa">0 W</b></label><input type="range" class="slider" id="in-casa" min="0" max="7" step="0.1" value="1.5"></div>
+      <div class="ctrl"><label style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span style="display:flex;align-items:center;gap:8px">🚗 Coche <span class="toggle toggle-sm" id="t-coche" onclick="tCoche(this)"></span></span><b id="lbl-coche">0 W</b></label><input type="range" class="slider" id="in-coche" min="0" max="11" step="0.1" value="7.4"></div>
       <button class="btn-auto" id="btn-auto">⏸ Pausar simulación</button>
     </div>
   </div>
 
-  <!-- ===== NUEVAS GRÁFICAS DE ENERGÍA ===== -->
+  <!-- ===== GRÁFICAS DE ENERGÍA ===== -->
   <div class="section-title">Análisis de energía</div>
   
   <!-- Gráfico 1: Día (Área apilada) -->
@@ -290,7 +247,6 @@
         <div class="card-name" id="titulo-grafico-dia">Consumo y producción (Hoy)</div>
         <div class="card-sub">Detalle hora a hora</div>
       </div>
-      <!-- Selector de fecha -->
       <div style="display:flex; align-items:center; gap:8px; background:var(--surface-2); padding:4px 8px; border-radius:8px; border:1px solid var(--border);">
         <button class="icon-btn" onclick="cambiarDia(-1)" style="font-size:18px; padding:0 8px; width:auto; height:32px; color:var(--t); background:transparent; border:none; cursor:pointer;">‹</button>
         <input type="date" id="selector-fecha" onchange="cambiarFechaManual(this.value)" style="background:transparent; border:none; color:var(--t); font-family:inherit; font-size:14px; outline:none; cursor:pointer;">
@@ -307,7 +263,7 @@
   <div class="card chart-det-card">
     <div class="card-head" style="align-items:center;flex-wrap:wrap;gap:10px">
       <div>
-        <div class="card-name">Balance energético</div>
+        <div class="card-name">Consumo y producción</div>
         <div class="card-sub">Comparativa por periodos</div>
       </div>
       <div class="range-btns">
@@ -326,67 +282,33 @@
   <div class="section-title">Dispositivos del sistema</div>
   <div class="grid">
     <div class="card">
-      <div class="card-head">
-        <div class="card-icon" style="background:rgba(124,77,255,.18)">⚡</div>
-        <span class="badge green" id="badge-fronius">Produciendo</span>
-      </div>
-      <div class="card-name">Inversor Fronius</div>
-      <div class="card-sub">Primo GEN24 6.0 · AC 230 V</div>
-      <div style="display:flex;align-items:baseline;gap:6px;margin-top:14px">
-        <div class="card-value" id="fron-prod">0</div>
-        <span style="font-size:13px;color:var(--td)">W AC salida</span>
-      </div>
+      <div class="card-head"><div class="card-icon" style="background:rgba(124,77,255,.18)">⚡</div><span class="badge green" id="badge-fronius">Produciendo</span></div>
+      <div class="card-name">Inversor Fronius</div><div class="card-sub">Primo GEN24 6.0 · AC 230 V</div>
+      <div style="display:flex;align-items:baseline;gap:6px;margin-top:14px"><div class="card-value" id="fron-prod">0</div><span style="font-size:13px;color:var(--td)">W AC salida</span></div>
       <div class="sensor-row" style="margin-top:12px"><span class="sensor-label">Eficiencia</span><span class="sensor-val">98.2 %</span></div>
       <div class="sensor-row"><span class="sensor-label">Energía hoy</span><span class="sensor-val" id="fron-hoy">—</span></div>
       <div class="sensor-row"><span class="sensor-label">Temperatura</span><span class="sensor-val" id="fron-temp">—</span></div>
       <div class="sensor-row"><span class="sensor-label">MPPT activos</span><span class="sensor-val">2 / 2</span></div>
     </div>
-
     <div class="card" id="card-coche">
-      <div class="card-head">
-        <div class="card-icon" id="ico-coche">🚗</div>
-        <span class="badge" id="badge-coche">En espera</span>
-      </div>
-      <div class="card-name">Cargador coche eléctrico</div>
-      <div class="card-sub">Wallbox 11 kW · Tipo 2</div>
-      <div style="display:flex;align-items:baseline;gap:6px;margin-top:14px">
-        <div class="card-value" id="coche-pot">0</div>
-        <span style="font-size:13px;color:var(--td)">W de carga</span>
-      </div>
-      <div class="mode-btns">
-        <button class="mode-btn active" id="modo-max" onclick="setModoCoche('max')">⚡ Máx</button>
-        <button class="mode-btn" id="modo-solar" onclick="setModoCoche('solar')">☀️ Solo solar</button>
-      </div>
+      <div class="card-head"><div class="card-icon" id="ico-coche">🚗</div><span class="badge" id="badge-coche">En espera</span></div>
+      <div class="card-name">Cargador coche eléctrico</div><div class="card-sub">Wallbox 11 kW · Tipo 2</div>
+      <div style="display:flex;align-items:baseline;gap:6px;margin-top:14px"><div class="card-value" id="coche-pot">0</div><span style="font-size:13px;color:var(--td)">W de carga</span></div>
+      <div class="mode-btns"><button class="mode-btn active" id="modo-max" onclick="setModoCoche('max')">⚡ Máx</button><button class="mode-btn" id="modo-solar" onclick="setModoCoche('solar')">☀️ Solo solar</button></div>
       <div class="sensor-row" style="margin-top:12px"><span class="sensor-label">Energía hoy</span><span class="sensor-val" id="coche-hoy">—</span></div>
       <div class="sensor-row"><span class="sensor-label">Conector</span><span class="badge green">Libre</span></div>
     </div>
-
     <div class="card" id="card-bat" style="display:none">
-      <div class="card-head">
-        <div class="card-icon" style="background:rgba(76,175,80,.18)">🔋</div>
-        <span class="badge green" id="badge-bat">En reposo</span>
-      </div>
-      <div class="card-name">Batería doméstica</div>
-      <div class="card-sub">LiFePO4 · 10 kWh</div>
-      <div style="display:flex;align-items:baseline;gap:6px;margin-top:14px">
-        <div class="card-value" id="bat-nivel">0</div>
-        <span style="font-size:13px;color:var(--td)">% cargada</span>
-      </div>
+      <div class="card-head"><div class="card-icon" style="background:rgba(76,175,80,.18)">🔋</div><span class="badge green" id="badge-bat">En reposo</span></div>
+      <div class="card-name">Batería doméstica</div><div class="card-sub">LiFePO4 · 10 kWh</div>
+      <div style="display:flex;align-items:baseline;gap:6px;margin-top:14px"><div class="card-value" id="bat-nivel">0</div><span style="font-size:13px;color:var(--td)">% cargada</span></div>
       <div class="kpi-bar" style="margin-top:14px"><i id="bar-bat" style="background:linear-gradient(90deg,#4caf50,#8bc34a);width:0%"></i></div>
       <div class="sensor-row" style="margin-top:12px"><span class="sensor-label">Potencia</span><span class="sensor-val" id="bat-pot">0 W</span></div>
     </div>
-
     <div class="card">
-      <div class="card-head">
-        <div class="card-icon" style="background:rgba(79,195,247,.18)">🔌</div>
-        <span class="badge blue">Bidireccional</span>
-      </div>
-      <div class="card-name">Contador de red</div>
-      <div class="card-sub">Smart Meter · 3 fases</div>
-      <div style="display:flex;align-items:baseline;gap:6px;margin-top:14px">
-        <div class="card-value">230<small>V</small></div>
-        <span style="font-size:13px;color:var(--td)">tensión</span>
-      </div>
+      <div class="card-head"><div class="card-icon" style="background:rgba(79,195,247,.18)">🔌</div><span class="badge blue">Bidireccional</span></div>
+      <div class="card-name">Contador de red</div><div class="card-sub">Smart Meter · 3 fases</div>
+      <div style="display:flex;align-items:baseline;gap:6px;margin-top:14px"><div class="card-value">230<small>V</small></div><span style="font-size:13px;color:var(--td)">tensión</span></div>
       <div class="sensor-row" style="margin-top:12px"><span class="sensor-label">Fase L1</span><span class="sensor-val">3.4 A</span></div>
       <div class="sensor-row"><span class="sensor-label">Fase L2</span><span class="sensor-val">3.1 A</span></div>
       <div class="sensor-row"><span class="sensor-label">Fase L3</span><span class="sensor-val">3.6 A</span></div>
@@ -398,20 +320,12 @@
   <div class="section-title">Últimos 7 días</div>
   <div class="grid">
     <div class="card">
-      <div class="card-head">
-        <div><div class="card-name">Producción vs consumo</div><div class="card-sub">kWh por día</div></div>
-      </div>
+      <div class="card-head"><div><div class="card-name">Producción vs consumo</div><div class="card-sub">kWh por día</div></div></div>
       <div class="bars" id="bars-semana"></div>
-      <div class="legend">
-        <span><i class="dot" style="background:#ffc107"></i> Solar</span>
-        <span><i class="dot" style="background:#4fc3f7"></i> Consumo</span>
-      </div>
+      <div class="legend"><span><i class="dot" style="background:#ffc107"></i> Solar</span><span><i class="dot" style="background:#4fc3f7"></i> Consumo</span></div>
     </div>
-
     <div class="card">
-      <div class="card-head">
-        <div><div class="card-name">Resumen semanal</div><div class="card-sub">Totales y medias</div></div>
-      </div>
+      <div class="card-head"><div><div class="card-name">Resumen semanal</div><div class="card-sub">Totales y medias</div></div></div>
       <div class="sensor-row"><span class="sensor-label">Producción semanal</span><span class="sensor-val" id="sem-prod">—</span></div>
       <div class="sensor-row"><span class="sensor-label">Consumo semanal</span><span class="sensor-val" id="sem-cons">—</span></div>
       <div class="sensor-row"><span class="sensor-label">Autoconsumo medio</span><span class="sensor-val" id="sem-auto">—</span></div>
@@ -424,45 +338,29 @@
   <div class="grid">
     <div class="card">
       <div class="card-head"><div class="card-icon" style="background:rgba(139,195,74,.18)">🌳</div><span class="badge green">Equivalencias</span></div>
-      <div class="card-name">Árboles equivalentes</div>
-      <div class="card-sub">CO₂ absorbido por año</div>
-      <div style="display:flex;align-items:baseline;gap:6px;margin-top:14px">
-        <div class="card-value">14</div>
-        <span style="font-size:13px;color:var(--td)">árboles plantados</span>
-      </div>
+      <div class="card-name">Árboles equivalentes</div><div class="card-sub">CO₂ absorbido por año</div>
+      <div style="display:flex;align-items:baseline;gap:6px;margin-top:14px"><div class="card-value">14</div><span style="font-size:13px;color:var(--td)">árboles plantados</span></div>
     </div>
     <div class="card">
       <div class="card-head"><div class="card-icon" style="background:rgba(79,195,247,.18)">🛣️</div><span class="badge blue">Movilidad</span></div>
-      <div class="card-name">Km en coche eléctrico</div>
-      <div class="card-sub">Con energía solar autoconsumida</div>
-      <div style="display:flex;align-items:baseline;gap:6px;margin-top:14px">
-        <div class="card-value">4.820</div>
-        <span style="font-size:13px;color:var(--td)">km</span>
-      </div>
+      <div class="card-name">Km en coche eléctrico</div><div class="card-sub">Con energía solar autoconsumida</div>
+      <div style="display:flex;align-items:baseline;gap:6px;margin-top:14px"><div class="card-value">4.820</div><span style="font-size:13px;color:var(--td)">km</span></div>
     </div>
     <div class="card">
       <div class="card-head"><div class="card-icon" style="background:rgba(255,193,7,.18)">💡</div><span class="badge green">Autosuficiencia</span></div>
-      <div class="card-name">Independencia energética</div>
-      <div class="card-sub">Autoconsumo sobre el total</div>
-      <div style="display:flex;align-items:baseline;gap:6px;margin-top:14px">
-        <div class="card-value">74<small>%</small></div>
-        <span style="font-size:13px;color:var(--td)">de la energía</span>
-      </div>
+      <div class="card-name">Independencia energética</div><div class="card-sub">Autoconsumo sobre el total</div>
+      <div style="display:flex;align-items:baseline;gap:6px;margin-top:14px"><div class="card-value">74<small>%</small></div><span style="font-size:13px;color:var(--td)">de la energía</span></div>
     </div>
     <div class="card">
       <div class="card-head"><div class="card-icon" style="background:rgba(124,77,255,.18)">⚡</div><span class="badge purple">Histórico</span></div>
-      <div class="card-name">Energía total generada</div>
-      <div class="card-sub">Desde la instalación</div>
-      <div style="display:flex;align-items:baseline;gap:6px;margin-top:14px">
-        <div class="card-value">8.412<small>kWh</small></div>
-      </div>
+      <div class="card-name">Energía total generada</div><div class="card-sub">Desde la instalación</div>
+      <div style="display:flex;align-items:baseline;gap:6px;margin-top:14px"><div class="card-value">8.412<small>kWh</small></div></div>
     </div>
   </div>
 
 </main>
 
 <script>
-/* ---------- SIDEBAR COLAPSABLE ---------- */
 function toggleSidebar(){
   const sb = document.getElementById('sidebar');
   const btn = document.getElementById('collapse-btn');
@@ -486,8 +384,8 @@ function toggleSidebar(){
 })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="supabase-config.js?v=12"></script>
-<script src="app.js?v=12"></script>
-<script src="tarifa.js?v=12"></script>
+<script src="supabase-config.js?v=13"></script>
+<script src="app.js?v=13"></script>
+<script src="tarifa.js?v=13"></script>
 </body>
 </html>
