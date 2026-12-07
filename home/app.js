@@ -143,7 +143,6 @@ async function supaFetch(path){
     console.error('[SUPA] Falta URL o KEY. ¿Cargó supabase-config.js?');
     throw new Error('Supabase no configurado');
   }
-  // ✅ Usa el helper universal (soporta legacy eyJ... y nueva sb_publishable_...)
   const data = await supaFetchRaw(path, { method: 'GET' });
   return data;
 }
@@ -240,50 +239,67 @@ function addClass(id,c){const e=$(id);if(e)e.classList.add(c)}
 function toggleClass(id,c,v){const e=$(id);if(e)e.classList.toggle(c,v)}
 
 /* ============================================================
-   OCULTAR SECCIONES QUE NO APLICAN
+   VISIBILIDAD: todos los iconos visibles, valores "—" si no aplican
    ============================================================ */
 function aplicarVisibilidadSecciones(){
-  // ============ SOLAR / FRONIUS ============
+  // ============================================================
+  // SOLAR
+  // ============================================================
   if(!CONFIG.TIENE_SOLAR){
-    // Ocultar nodos SOLARES del SVG (pero NO la tarjeta entera)
-    ['n-solar','n-fronius','g-sobrante','n-bat'].forEach(id=>{
-      const el=$(id); if(el) el.style.display='none';
-    });
+    const vSolar = $('v-solar');   if(vSolar)   vSolar.textContent = '—';
+    const vFron  = $('v-fronius'); if(vFron)    vFron.textContent  = '—';
 
-    // Ocultar flechas y textos de flujo solar
     ['f-solar','f-export','f-export-direct'].forEach(id=>{
-      const el=$(id); if(el) el.style.display='none';
-    });
-    document.querySelectorAll('.wire-lbl').forEach(el=>el.style.display='none');
-    document.querySelectorAll('.wire-export').forEach(el=>el.style.display='none');
-    document.querySelectorAll('path[style*="display:none"]').forEach(el=>{
-      if(el.id && (el.id.includes('bat')||el.id.includes('export'))) el.style.display='none';
+      const el=$(id); if(el){ el.classList.remove('on'); el.style.opacity='0.15'; }
     });
 
-    // Ocultar tarjeta del inversor Fronius (esa sí entera)
+    const gSob = $('g-sobrante');
+    if(gSob){ gSob.classList.remove('excedente'); gSob.style.opacity='0.35'; }
+    const vSob = $('v-sobrante'); if(vSob) vSob.textContent = '—';
+    const vSub = $('v-sub-sobrante'); if(vSub) vSub.textContent = 'Sin instalación FV';
+    const vExc = $('v-excedente'); if(vExc) vExc.style.display = 'none';
+
+    document.querySelectorAll('.wire-export').forEach(el=>el.style.opacity='0.2');
+    document.querySelectorAll('.wire-lbl').forEach(el=>el.style.opacity='0.2');
+
+    ['n-solar','n-fronius'].forEach(id=>{
+      const el=$(id); if(el) el.classList.remove('act');
+    });
+
     document.querySelectorAll('.grid .card').forEach(el=>{
-      if(el.querySelector('#fron-prod')) el.style.display='none';
+      if(el.querySelector('#fron-prod')){
+        el.style.opacity = '0.45';
+        const badge = el.querySelector('#badge-fronius');
+        if(badge){ badge.className='badge blue'; badge.textContent='Sin instalación'; }
+        const prod = el.querySelector('#fron-prod'); if(prod) prod.textContent='—';
+        const hoy  = el.querySelector('#fron-hoy');  if(hoy)  hoy.textContent='—';
+        const temp = el.querySelector('#fron-temp'); if(temp) temp.textContent='—';
+      }
     });
 
-    // Ocultar tarjeta "Energía solar" si SOLO contiene el SVG (no la nuestra)
-    // → En tu HTML, .energy-card tiene el SVG del flujo, así que la MANTENEMOS
+    document.querySelectorAll('.serie-btn[data-serie="solar"]').forEach(b=>{
+      b.classList.remove('active');
+      b.style.opacity = '0.4';
+      b.style.pointerEvents = 'none';
+      b.title = 'Sin instalación fotovoltaica';
+    });
+    document.querySelectorAll('.serie-btn[data-serie="venta"]').forEach(b=>{
+      b.classList.remove('active');
+      b.style.opacity = '0.4';
+      b.style.pointerEvents = 'none';
+      b.title = 'Sin instalación fotovoltaica';
+    });
 
-    // Ocultar series solar y venta del chart
-    document.querySelectorAll('.serie-btn[data-serie="solar"]').forEach(b=>b.style.display='none');
-    document.querySelectorAll('.serie-btn[data-serie="venta"]').forEach(b=>b.style.display='none');
-
-    // Ocultar barras semanales y resumen semanal
     document.querySelectorAll('.bars').forEach(bars=>{
       const card = bars.closest('.card');
-      if(card) card.style.display='none';
+      if(card) card.style.opacity = '0.4';
     });
     document.querySelectorAll('.card').forEach(card=>{
-      if(card.querySelector('#sem-prod')) card.style.display='none';
+      if(card.querySelector('#sem-prod')) card.style.opacity = '0.4';
     });
 
-    // Ocultar impacto ambiental
     document.querySelectorAll('.section-title').forEach(t=>{
-      if(t.textContent.includes('Impacto ambiental')) t.style.display='none';
+      if(t.textContent.includes('Impacto ambiental')) t.style.opacity = '0.4';
     });
     document.querySelectorAll('.grid .card').forEach(card=>{
       const txt = card.textContent;
@@ -291,128 +307,109 @@ function aplicarVisibilidadSecciones(){
          txt.includes('Km en coche') ||
          txt.includes('Independencia energética') ||
          txt.includes('Energía total generada')){
-        card.style.display='none';
+        card.style.opacity = '0.4';
       }
     });
 
-    // 🔧 REORGANIZAR los nodos restantes (casa + red) para que queden centrados
-    reorganizarSVGSinSolar();
-
-    // Ocultar sliders de solar
     document.querySelectorAll('.ctrl').forEach(el=>{
-      if(el.textContent.includes('Producción solar')) el.style.display='none';
+      if(el.textContent.includes('Producción solar')){
+        const inp = el.querySelector('input[type="range"]');
+        if(inp){ inp.value = 0; inp.disabled = true; inp.style.opacity = '0.4'; }
+        const lbl = el.querySelector('#lbl-solar');
+        if(lbl) lbl.textContent = '—';
+      }
     });
+
+    const tarInd = document.getElementById('tariff-indicator');
+    if(tarInd) tarInd.style.opacity = '0.5';
   }
 
-  // ============ COCHE ============
+  // ============================================================
+  // COCHE
+  // ============================================================
   if(!CONFIG.TIENE_COCHE){
-    ['n-coche','f-coche'].forEach(id=>{
-      const el=$(id); if(el) el.style.display='none';
-    });
+    const vCoche = $('v-coche'); if(vCoche) vCoche.textContent = '—';
+    const fCoche = $('f-coche'); if(fCoche){ fCoche.classList.remove('on'); fCoche.style.opacity='0.15'; }
+    const nCoche = $('n-coche'); if(nCoche) nCoche.classList.remove('act');
+
     const cardCoche = $('card-coche');
-    if(cardCoche) cardCoche.style.display='none';
+    if(cardCoche){
+      cardCoche.style.opacity = '0.45';
+      const badge = cardCoche.querySelector('#badge-coche');
+      if(badge){ badge.className = 'badge blue'; badge.textContent = 'Sin coche'; }
+      const pot = cardCoche.querySelector('#coche-pot'); if(pot) pot.textContent = '—';
+      const hoy = cardCoche.querySelector('#coche-hoy'); if(hoy) hoy.textContent = '—';
+      cardCoche.querySelectorAll('.mode-btn, .toggle').forEach(el=>{
+        el.style.pointerEvents = 'none';
+        el.style.opacity = '0.4';
+      });
+    }
+
     document.querySelectorAll('.ctrl').forEach(el=>{
-      if(el.textContent.includes('Coche')) el.style.display='none';
+      if(el.textContent.includes('Coche')){
+        const inp = el.querySelector('input[type="range"]');
+        if(inp){ inp.value = 0; inp.disabled = true; inp.style.opacity = '0.4'; }
+        const lbl = el.querySelector('#lbl-coche');
+        if(lbl) lbl.textContent = '—';
+      }
     });
-    document.querySelectorAll('.serie-btn[data-serie="coche"]').forEach(b=>b.style.display='none');
+
+    document.querySelectorAll('.serie-btn[data-serie="coche"]').forEach(b=>{
+      b.classList.remove('active');
+      b.style.opacity = '0.4';
+      b.style.pointerEvents = 'none';
+    });
   }
 
-  // ============ BATERÍA ============
+  // ============================================================
+  // BATERÍA
+  // ============================================================
   if(!CONFIG.TIENE_BATERIA){
-    const nBat = $('n-bat'); if(nBat) nBat.style.display='none';
-    const cardBat = $('card-bat'); if(cardBat) cardBat.style.display='none';
+    const nBat = $('n-bat');
+    if(nBat){
+      nBat.style.display = '';
+      nBat.classList.remove('act');
+      nBat.style.opacity = '0.35';
+    }
+    const vBat = $('v-bat'); if(vBat) vBat.textContent = '—';
+    const fBatIn  = $('f-bat-in');  if(fBatIn){  fBatIn.classList.remove('on');  fBatIn.style.opacity='0.15'; }
+    const fBatOut = $('f-bat-out'); if(fBatOut){ fBatOut.classList.remove('on'); fBatOut.style.opacity='0.15'; }
+
+    const cardBat = $('card-bat');
+    if(cardBat){
+      cardBat.style.display = '';
+      cardBat.style.opacity = '0.45';
+      const badge = cardBat.querySelector('#badge-bat');
+      if(badge){ badge.className = 'badge blue'; badge.textContent = 'Sin batería'; }
+      const nivel = cardBat.querySelector('#bat-nivel'); if(nivel) nivel.textContent = '—';
+      const pot   = cardBat.querySelector('#bat-pot');   if(pot)   pot.textContent   = '—';
+      const bar   = cardBat.querySelector('#bar-bat');   if(bar)   bar.style.width   = '0%';
+    }
   }
 }
 
-/* 🔧 NUEVO: recoloca los nodos SVG cuando no hay solar
-   Deja: Casa a la izquierda, Red a la derecha, con la flecha de importación entre medias.
-   El bloque "potencia sobrante" del centro se oculta.
-*/
-function reorganizarSVGSinSolar(){
-  // Mover nodo Casa al centro-izquierda (donde estaba Fronius)
-  const nCasa = $('n-casa');
-  if(nCasa){
-    // Trasladar el <g> 260px a la izquierda (de x=560 a x=300 aprox)
-    nCasa.setAttribute('transform', 'translate(-260, 0)');
-  }
-
-  // Mover nodo Red al centro-derecha (de x=820 a x=560)
-  const nRed = $('n-red');
-  if(nRed){
-    nRed.setAttribute('transform', 'translate(-260, 0)');
-  }
-
-  // Mover la flecha de importación (f-import) para que conecte Casa → Red
-  // En el layout original: f-import va de x=740 a x=820 (Fronius → Red)
-  // Ahora debe ir de x=480 a x=560 (Casa → Red)
-  const fImp = $('f-import');
-  if(fImp){
-    fImp.setAttribute('d', 'M480,130 L560,130');
-  }
-
-  // Mover la flecha casa (f-casa) para que salga del nodo solar oculto
-  // En el layout original: f-casa va de x=480 a x=560 (Fronius → Casa)
-  // Ahora no hay Fronius, así que la ocultamos
-  const fCasa = $('f-casa');
-  if(fCasa) fCasa.style.display = 'none';
-
-  // La flecha f-export también está oculta
-  const fExp = $('f-export');
-  if(fExp) fExp.style.display = 'none';
-
-  // El texto "Exportación directa FV → Red" también está oculto
-  document.querySelectorAll('.wire-export').forEach(el=>el.style.display='none');
-  document.querySelectorAll('.wire-lbl').forEach(el=>el.style.display='none');
-
-  // Ajustar el tamaño del SVG y centrar
-  const svg = document.querySelector('.energy-card .flow-svg');
-  if(svg){
-    svg.setAttribute('viewBox', '0 0 780 250');  // recortamos la parte izquierda vacía
-    svg.style.maxHeight = '380px';
-  }
-
-  // Ocultar el bloque de controles de sliders de solar (Producción)
-  const ctrls = document.querySelectorAll('.flow-controls .ctrl');
-  ctrls.forEach(c => {
-    if(c.textContent.includes('Producción solar')) c.style.display = 'none';
-  });
-
-  // Ocultar el botón de simulación
-  const btnAuto = $('btn-auto');
-  if(btnAuto) btnAuto.style.display = 'none';
-
-  // Mensaje informativo
-  const flowControls = document.querySelector('.flow-controls');
-  if(flowControls && !document.getElementById('aviso-sin-solar')){
-    const aviso = document.createElement('div');
-    aviso.id = 'aviso-sin-solar';
-    aviso.style.cssText = 'margin-top:12px;padding:10px 14px;background:rgba(79,195,247,.08);border:1px solid rgba(79,195,247,.25);border-radius:8px;font-size:12.5px;color:var(--td);text-align:center;';
-    aviso.innerHTML = 'ℹ️ No hay instalación fotovoltaica configurada. Se muestra solo el flujo de la red eléctrica hacia la vivienda.';
-    flowControls.appendChild(aviso);
-  }
-}
 /* ============================================================
    RENDER
    ============================================================ */
 function renderE(){
   const{sol,casa,coche,exp,imp}=E;
 
-  setTxt('v-solar',  fmtW(sol));
+  setTxt('v-solar',  CONFIG.TIENE_SOLAR ? fmtW(sol) : '—');
   setTxt('v-casa',   fmtW(casa));
-  setTxt('v-coche',  coche>0.005 ? fmtW(coche) : 'Apagado');
-  setTxt('v-fronius',fmtW(sol));
+  setTxt('v-coche',  CONFIG.TIENE_COCHE ? (coche>0.005 ? fmtW(coche) : 'Apagado') : '—');
+  setTxt('v-fronius',CONFIG.TIENE_SOLAR ? fmtW(sol) : '—');
   setTxt('v-red',    fmtW(exp>0.005 ? exp : imp));
 
-  pFlujo($('f-solar'),sol>.005,'#ffc107',sol);
+  pFlujo($('f-solar'),CONFIG.TIENE_SOLAR && sol>.005,'#ffc107',sol);
   pFlujo($('f-casa'),casa>.005,'#4fc3f7',casa);
-  pFlujo($('f-coche'),coche>.005,'#b388ff',coche);
-  pFlujo($('f-export'),exp>.005,'#4caf50',exp);
+  pFlujo($('f-coche'),CONFIG.TIENE_COCHE && coche>.005,'#b388ff',coche);
+  pFlujo($('f-export'),CONFIG.TIENE_SOLAR && exp>.005,'#4caf50',exp);
   pFlujo($('f-import'),imp>.005,'#ef5350',imp);
 
-  toggleClass('n-solar','act',sol>.005);
-  addClass('n-fronius','act');
+  toggleClass('n-solar','act',CONFIG.TIENE_SOLAR && sol>.005);
+  if(CONFIG.TIENE_SOLAR) addClass('n-fronius','act');
   toggleClass('n-casa','act',casa>.005);
-  toggleClass('n-coche','act',coche>.005);
+  toggleClass('n-coche','act',CONFIG.TIENE_COCHE && coche>.005);
   toggleClass('n-red','act',exp>.005||imp>.005);
 
   const b=$('estado-red');
@@ -423,29 +420,33 @@ function renderE(){
     else{b.classList.add('blue');b.textContent='♻️ Autoconsumo total'}
   }
 
-  setTxt('lbl-solar', fmtW(sol));
+  setTxt('lbl-solar', CONFIG.TIENE_SOLAR ? fmtW(sol) : '—');
   setTxt('lbl-casa',  fmtW(casa));
-  setTxt('lbl-coche', fmtW(coche));
+  setTxt('lbl-coche', CONFIG.TIENE_COCHE ? fmtW(coche) : '—');
 
-  setTxt('fron-prod', Math.round(sol*1000));
-  setTxt('fron-hoy',  E.energiaDiaKwh.toFixed(2)+' kWh');
-  setTxt('fron-temp', (32+sol*2).toFixed(0)+' °C');
-  const bf=$('badge-fronius');
-  if(bf){
-    if(sol>.005){bf.className='badge green';bf.textContent='Produciendo'}
-    else{bf.className='badge blue';bf.textContent='Standby'}
+  if(CONFIG.TIENE_SOLAR){
+    setTxt('fron-prod', Math.round(sol*1000));
+    setTxt('fron-temp', (32+sol*2).toFixed(0)+' °C');
+    const bf=$('badge-fronius');
+    if(bf){
+      if(sol>.005){bf.className='badge green';bf.textContent='Produciendo'}
+      else{bf.className='badge blue';bf.textContent='Standby'}
+    }
   }
+  setTxt('fron-hoy', E.energiaDiaKwh.toFixed(2)+' kWh');
 
-  const bc=$('badge-coche');
-  if(bc){
-    bc.className='badge';
-    if(E.cocheOn&&coche>.005){bc.classList.add('purple');bc.textContent=(E.cocheModo==='solar'?'☀️ Solar':'⚡ Cargando')}
-    else if(E.cocheOn&&coche<=.005){bc.classList.add('blue');bc.textContent='⏸ En espera'}
-    else{bc.classList.add('blue');bc.textContent='Desconectado'}
+  if(CONFIG.TIENE_COCHE){
+    const bc=$('badge-coche');
+    if(bc){
+      bc.className='badge';
+      if(E.cocheOn&&coche>.005){bc.classList.add('purple');bc.textContent=(E.cocheModo==='solar'?'☀️ Solar':'⚡ Cargando')}
+      else if(E.cocheOn&&coche<=.005){bc.classList.add('blue');bc.textContent='⏸ En espera'}
+      else{bc.classList.add('blue');bc.textContent='Desconectado'}
+    }
+    setTxt('coche-pot', Math.round(coche*1000));
+    const ic=$('ico-coche'); if(ic) ic.style.background=E.cocheOn?'rgba(179,136,255,.18)':'rgba(255,255,255,.05)';
+    toggleClass('card-coche','on',E.cocheOn&&coche>.005);
   }
-  setTxt('coche-pot', Math.round(coche*1000));
-  const ic=$('ico-coche'); if(ic) ic.style.background=E.cocheOn?'rgba(179,136,255,.18)':'rgba(255,255,255,.05)';
-  toggleClass('card-coche','on',E.cocheOn&&coche>.005);
 }
 
 /* ============================================================
@@ -484,9 +485,9 @@ function aplicarEstado(fila){
   if(fila.energia_dia_kwh!=null) E.energiaDiaKwh=parseFloat(fila.energia_dia_kwh)||0;
 
   const s=$('in-solar'),cc=$('in-casa'),cch=$('in-coche');
-  if(s){s.value=E.sol.toFixed(2);pintaS(s)}
+  if(s && CONFIG.TIENE_SOLAR){s.value=E.sol.toFixed(2);pintaS(s)}
   if(cc){cc.value=E.casa.toFixed(2);pintaS(cc)}
-  if(cch&&E.cocheOn){cch.value=E.coche.toFixed(2);pintaS(cch)}
+  if(cch&&E.cocheOn&&CONFIG.TIENE_COCHE){cch.value=E.coche.toFixed(2);pintaS(cch)}
   renderE();
 }
 async function pollEstado(){
@@ -971,8 +972,8 @@ function initSerieBotones(){
 
   cont.querySelectorAll('.serie-btn').forEach(btn=>{
     const k = btn.dataset.serie;
-    if((k==='solar'||k==='venta') && !CONFIG.TIENE_SOLAR){ btn.style.display='none'; return; }
-    if(k==='coche' && !CONFIG.TIENE_COCHE){ btn.style.display='none'; return; }
+    if((k==='solar'||k==='venta') && !CONFIG.TIENE_SOLAR){ btn.style.display=''; btn.style.opacity='.4'; btn.style.pointerEvents='none'; return; }
+    if(k==='coche' && !CONFIG.TIENE_COCHE){ btn.style.display=''; btn.style.opacity='.4'; btn.style.pointerEvents='none'; return; }
     btn.classList.toggle('active', Series.visible(k));
     btn.addEventListener('click', ()=>{
       const activo = Series.toggle(k);
