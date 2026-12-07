@@ -1,5 +1,5 @@
 /* ============================================================
-   APP.JS · Lógica de la interfaz (Con vistas optimizadas)
+   APP.JS · Lógica de la interfaz (Con vistas optimizadas y filtro por fecha)
    ============================================================ */
 
 const CONFIG = {
@@ -57,27 +57,31 @@ function isoParaSupabase(d){
          'T'+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
 }
 
-// Solo la usamos para el gráfico de 24h (necesitamos datos brutos)
-async function leerLecturasHoras(horas){
+// NUEVA FUNCIÓN: Lee las lecturas de un día concreto desde las 00:00 hasta las 23:59
+async function leerLecturasDia(fechaStr){
   const s=CONFIG.SUPABASE;
   const PAGE = s.PAGE_SIZE || 1000;
-  const MAX_PAGES = s.MAX_PAGES || 10;
+  const MAX_PAGES = 10; // Hasta 10.000 registros por día (más que suficiente)
   const todas = [];
-  const desdeMs = Date.now() - horas*3600*1000;
-  const desdeIso = isoParaSupabase(new Date(desdeMs));
+
+  // Calcular inicio del día (00:00:00) y fin del día (23:59:59) en formato ISO
+  const inicioDia = fechaStr + 'T00:00:00';
+  const finDia = fechaStr + 'T23:59:59';
 
   let offset = 0;
   for(let p=0; p<MAX_PAGES; p++){
+    // Filtramos por la columna 'ts' (timestamp) entre las 00:00 y las 23:59 de ese día
     const path = s.TABLA_HIST+'?select=ts,solar_w,casa_w,red_w,coche_w'+
-                 '&ts=gte.'+encodeURIComponent(desdeIso)+
-                 '&order=ts.desc&limit='+PAGE+'&offset='+offset;
+                 '&ts=gte.'+encodeURIComponent(inicioDia)+
+                 '&ts=lte.'+encodeURIComponent(finDia)+
+                 '&order=ts.asc&limit='+PAGE+'&offset='+offset;
     const filas = await supaFetch(path);
     if(!filas || !filas.length) break;
     todas.push(...filas);
     if(filas.length < PAGE) break;
     offset += PAGE;
   }
-  return todas.reverse();
+  return todas;
 }
 
 function pintaS(el){ if(!el)return; const a=+el.min,b=+el.max,v=+el.value; el.style.setProperty('--p',((v-a)/(b-a)*100)+'%'); }
@@ -220,7 +224,7 @@ async function pollEstado(){
 }
 
 /* ============================================================
-   GRÁFICO 1: DÍA (Curva apilada)
+   GRÁFICO 1: DÍA (Curva apilada por fecha exacta)
    ============================================================ */
 let chartDiaInstance = null;
 let fechaGraficoActual = new Date();
@@ -241,7 +245,7 @@ async function cargarGraficoDia() {
   if (!canvas) return;
 
   try {
-    const fechaStr = fechaMadrid(fechaGraficoActual);
+    const fechaStr = fechaMadrid(fechaGraficoActual); // YYYY-MM-DD
     const hoyStr = fechaMadrid(new Date());
     
     const inputFecha = $('selector-fecha');
@@ -257,23 +261,17 @@ async function cargarGraficoDia() {
       }
     }
 
-    const diffTiempo = new Date().getTime() - fechaGraficoActual.getTime();
-    const horasAtras = (diffTiempo / (1000 * 3600)) + 24; 
-
-    const filas = await leerLecturasHoras(horasAtras);
+    // Pedimos SOLO los datos de ese día exacto a Supabase
+    const filas = await leerLecturasDia(fechaStr);
     
-    const puntosDia = filas.filter(f => {
-      const t = parseTs(f.ts);
-      return t && fechaMadrid(t) === fechaStr;
-    });
-
     const etiquetas = [];
     const dataCasa = [];
     const dataFVCons = [];
     const dataRedImp = [];
 
-    puntosDia.forEach(f => {
+    filas.forEach(f => {
       const t = parseTs(f.ts);
+      if(!t) return;
       const min = minutosMadrid(t);
       etiquetas.push(String(Math.floor(min/60)).padStart(2,'0') + ':' + String(min%60).padStart(2,'0'));
       
@@ -290,7 +288,7 @@ async function cargarGraficoDia() {
     });
 
     let totCons = 0, totFVCons = 0, totFVGen = 0, totFVVend = 0;
-    puntosDia.forEach(f => {
+    filas.forEach(f => {
       const casa = (+f.casa_w || 0) + (+f.coche_w || 0);
       const solar = +f.solar_w || 0;
       const red = +f.red_w || 0;
@@ -340,7 +338,7 @@ async function cargarGraficoDia() {
 }
 
 /* ============================================================
-   GRÁFICO 2: SEMANA / MES / AÑO (Leyendo vistas agregadas)
+   GRÁFICO 2: SEMANA / MES / AÑO (Vistas agregadas)
    ============================================================ */
 let chartPeriodosInstance = null;
 let rangoActual = 'mes';
@@ -354,11 +352,8 @@ async function cargarGraficoPeriodos() {
     if (rangoActual === 'semana') vista = 'balance_semanal';
     if (rangoActual === 'anio') vista = 'balance_anual';
 
-    // Pedimos los últimos 15/30 periodos
     const limit = rangoActual === 'mes' ? 30 : 15;
     const filas = await supaFetch(`${vista}?order=periodo.desc&limit=${limit}`);
-    
-    // Invertimos para que el más antiguo quede a la izquierda
     const datos = filas.reverse();
 
     const etiquetas = datos.map(d => {
