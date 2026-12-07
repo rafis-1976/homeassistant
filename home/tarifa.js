@@ -2,7 +2,6 @@
    TARIFA.JS
    ============================================================ */
 
-/* ---------- FESTIVOS ---------- */
 const FESTIVOS = [
   '2025-01-01','2025-01-06','2025-04-17','2025-04-18','2025-05-01',
   '2025-05-02','2025-07-25','2025-08-15','2025-10-12','2025-11-01',
@@ -15,7 +14,6 @@ const FESTIVOS = [
   '2027-12-06','2027-12-08','2027-12-25',
 ];
 
-/* ---------- HORARIOS ---------- */
 const HORARIOS = {
   punta: [[10,14],[18,22]],
   llano: [[8,10],[14,16],[22,24]],
@@ -26,7 +24,6 @@ const PRECIOS = { punta: 0.195, llano: 0.116, valle: 0.079 };
 const PRECIO_EXCEDENTE = 0.060;
 const CONTRATADA = { punta: 4600, llano: 4600, valle: 6900 };
 
-/* ---------- FECHA MADRID ---------- */
 const _fmtFechaTar = new Intl.DateTimeFormat('fr-CA',{
   timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'
 });
@@ -36,7 +33,6 @@ const _fmtHoraTar = new Intl.DateTimeFormat('en-GB',{
 const fechaTar = d => _fmtFechaTar.format(d);
 const horaTar  = d => parseInt(_fmtHoraTar.format(d),10);
 
-/* ---------- TARIFA ACTUAL ---------- */
 function getTarifaActual(){
   const ahora = new Date();
   const diaSem = ahora.getDay();
@@ -66,7 +62,6 @@ function getTarifaActual(){
   return {periodo:'valle', precio:PRECIOS.valle, contratada:CONTRATADA.valle, motivo:'Laborable'};
 }
 
-/* ---------- FORMATEADORES ---------- */
 const fmtW2 = w => Math.round(w||0) + ' W';
 const fmtPrecio = p => p.toFixed(3).replace('.',',') + ' €/kWh';
 const nombrePeriodo = p => p.charAt(0).toUpperCase() + p.slice(1);
@@ -78,16 +73,20 @@ function renderTarifa(){
 
   const tar = getTarifaActual();
 
-  const solar = (typeof E !== 'undefined' && E.sol)   || 0;
+  // ✅ CORREGIDO: si no hay solar o coche real, forzamos 0
+  const tieneSolar = (typeof CONFIG !== 'undefined' && CONFIG.TIENE_SOLAR) || false;
+  const tieneCoche = (typeof CONFIG !== 'undefined' && CONFIG.TIENE_COCHE) || false;
+
+  const solar = (tieneSolar && typeof E !== 'undefined' && E.sol)   || 0;
   const casa  = (typeof E !== 'undefined' && E.casa)  || 0;
-  const coche = (typeof E !== 'undefined' && E.coche) || 0;
+  const coche = (tieneCoche && typeof E !== 'undefined' && E.coche) || 0;
 
   const consumoW = (casa + coche) * 1000;
   const solarW   = solar * 1000;
 
   const sobranteW = Math.max(0, tar.contratada - consumoW);
-  const excesoW = Math.max(0, solarW - consumoW);
-  const gananciaHora = (excesoW / 1000) * PRECIO_EXCEDENTE;
+  const excesoW = tieneSolar ? Math.max(0, solarW - consumoW) : 0;
+  const gananciaHora = tieneSolar ? (excesoW / 1000) * PRECIO_EXCEDENTE : 0;
 
   card.classList.remove('punta','llano','valle');
   card.classList.add(tar.periodo);
@@ -107,12 +106,12 @@ function renderTarifa(){
   setTxtTar('tar-contratada', fmtW2(tar.contratada));
   setTxtTar('tar-consumo', fmtW2(consumoW));
   setTxtTar('tar-sobrante', fmtW2(sobranteW));
-  setTxtTar('tar-exceso', excesoW > 5 ? fmtW2(excesoW) : '—');
-  setTxtTar('tar-ganancia', excesoW > 5 ? gananciaHora.toFixed(4).replace('.',',') + ' €/h' : '—');
+  setTxtTar('tar-exceso', tieneSolar && excesoW > 5 ? fmtW2(excesoW) : '—');
+  setTxtTar('tar-ganancia', tieneSolar && excesoW > 5 ? gananciaHora.toFixed(4).replace('.',',') + ' €/h' : '—');
 
-  actualizarSemaforo(tar, excesoW);
-  actualizarSobranteGrande(sobranteW, excesoW, tar.contratada, consumoW);
-  actualizarFlujoDirecto(excesoW);
+  actualizarSemaforo(tar, excesoW, tieneSolar);
+  actualizarSobranteGrande(sobranteW, excesoW, tar.contratada, consumoW, tieneSolar);
+  actualizarFlujoDirecto(excesoW, tieneSolar);
 }
 
 function setTxtTar(id, txt){
@@ -120,8 +119,7 @@ function setTxtTar(id, txt){
   if(el) el.textContent = txt;
 }
 
-/* ---------- SEMÁFORO TARIFARIO ---------- */
-function actualizarSemaforo(tar, excesoW){
+function actualizarSemaforo(tar, excesoW, tieneSolar){
   const ind = document.getElementById('tariff-indicator');
   const label = document.getElementById('tariff-label');
   const precio = document.getElementById('tariff-precio-ind');
@@ -129,7 +127,7 @@ function actualizarSemaforo(tar, excesoW){
 
   ind.classList.remove('punta','llano','valle','excedente');
 
-  if(excesoW > 5){
+  if(tieneSolar && excesoW > 5){
     ind.classList.add('excedente');
     if(label) label.textContent = '⚡ Excedente FV';
     if(precio) precio.textContent = fmtW2(excesoW) + ' · ' + fmtPrecio(PRECIO_EXCEDENTE);
@@ -140,24 +138,28 @@ function actualizarSemaforo(tar, excesoW){
   }
 }
 
-/* ---------- BLOQUE GRANDE: POTENCIA SOBRANTE (SVG) ---------- */
-function actualizarSobranteGrande(sobranteW, excesoW, contratada, consumoW){
+function actualizarSobranteGrande(sobranteW, excesoW, contratada, consumoW, tieneSolar){
   const g = document.getElementById('g-sobrante');
   const val = document.getElementById('v-sobrante');
   const exc = document.getElementById('v-excedente');
   const sub = document.getElementById('v-sub-sobrante');
   if(!g || !val) return;
 
+  // Si no hay solar, ocultar todo el bloque
+  if(!tieneSolar){
+    g.style.display = 'none';
+    return;
+  }
+
+  g.style.display = '';
   g.classList.toggle('excedente', excesoW > 5);
 
-  // Valor principal (W o kW)
   if(sobranteW >= 1000){
     val.textContent = (sobranteW/1000).toFixed(2).replace('.',',') + ' kW';
   } else {
     val.textContent = Math.round(sobranteW) + ' W';
   }
 
-  // Línea "+ excedente FV"
   if(exc){
     if(excesoW > 5){
       exc.style.display = '';
@@ -170,7 +172,6 @@ function actualizarSobranteGrande(sobranteW, excesoW, contratada, consumoW){
     }
   }
 
-  // Subtexto con el desglose
   if(sub){
     if(excesoW > 5){
       sub.textContent = 'contratada ' + Math.round(contratada) + ' W − consumo ' + Math.round(consumoW) + ' W';
@@ -180,10 +181,13 @@ function actualizarSobranteGrande(sobranteW, excesoW, contratada, consumoW){
   }
 }
 
-/* ---------- FLUJO DIRECTO FV → RED ---------- */
-function actualizarFlujoDirecto(excesoW){
+function actualizarFlujoDirecto(excesoW, tieneSolar){
   const el = document.getElementById('f-export-direct');
   if(!el) return;
+  if(!tieneSolar){
+    el.classList.remove('on');
+    return;
+  }
   const activo = excesoW > 5;
   el.classList.toggle('on', activo);
   if(activo){
@@ -194,7 +198,6 @@ function actualizarFlujoDirecto(excesoW){
   }
 }
 
-/* ---------- INICIO ---------- */
 function iniciarTarifa(){
   renderTarifa();
   setInterval(renderTarifa, 3000);
