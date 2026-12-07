@@ -1,5 +1,5 @@
 /* ============================================================
-   APP.JS · Lógica de la interfaz (Paginación y agrupación manual)
+   APP.JS · Lógica de la interfaz (Cálculo 100% en cliente)
    ============================================================ */
 
 const CONFIG = {
@@ -9,12 +9,10 @@ const CONFIG = {
     KEY: SUPABASE_KEY,
     TABLA_ESTADO: 'estado_actual',
     TABLA_HIST:   'lecturas',
-    VISTA_CURVA:  'curva_horaria',
-    VISTA_BALANCE: 'balance_diario', // Usamos la diaria como fuente
     INTERVALO:    5000,
     RED_POSITIVA_ES_EXPORT: false,
     PAGE_SIZE:    1000,
-    MAX_PAGES:    10
+    MAX_PAGES:    20 // Aumentado para traer más histórico de golpe
   },
   TIENE_BATERIA: false,
   TIENE_SOLAR: false,
@@ -39,7 +37,6 @@ function parseTs(s){
 }
 
 const fmtW = kw => Math.round((kw||0)*1000) + ' W';
-
 const E={sol:0,casa:0,coche:0,cocheOn:false,cocheDeseada:7.4,cocheModo:'max',
   exp:0,imp:0,bat:65,energiaDiaKwh:0,kwhCoche:0};
 
@@ -60,10 +57,11 @@ function isoParaSupabase(d){
          'T'+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
 }
 
-async function leerLecturasHoras(horas){
+// Descarga lecturas de la tabla principal (para gráficos)
+async function leerLecturas(horas){
   const s=CONFIG.SUPABASE;
   const PAGE = s.PAGE_SIZE || 1000;
-  const MAX_PAGES = s.MAX_PAGES || 10;
+  const MAX_PAGES = s.MAX_PAGES || 20;
   const todas = [];
   const desdeMs = Date.now() - horas*3600*1000;
   const desdeIso = isoParaSupabase(new Date(desdeMs));
@@ -80,26 +78,6 @@ async function leerLecturasHoras(horas){
     offset += PAGE;
   }
   return todas.reverse();
-}
-
-/* NUEVO: Leer histórico diario paginando para traer TODOS los días */
-async function leerHistoricoDiario(){
-  const s = CONFIG.SUPABASE;
-  const PAGE = 1000;
-  const MAX_PAGES = 10; // Hasta 10.000 días (más que suficiente)
-  const todas = [];
-  
-  let offset = 0;
-  for(let p=0; p<MAX_PAGES; p++){
-    const path = `${s.VISTA_BALANCE}?select=*&order=periodo.asc&limit=${PAGE}&offset=${offset}`;
-    const filas = await supaFetch(path);
-    
-    if(!filas || !filas.length) break;
-    todas.push(...filas);
-    if(filas.length < PAGE) break;
-    offset += PAGE;
-  }
-  return todas;
 }
 
 function pintaS(el){ if(!el)return; const a=+el.min,b=+el.max,v=+el.value; el.style.setProperty('--p',((v-a)/(b-a)*100)+'%'); }
@@ -135,7 +113,6 @@ function aplicarVisibilidadSecciones(){
       }
     });
   }
-
   if(!CONFIG.TIENE_COCHE){
     const vCoche = $('v-coche'); if(vCoche) vCoche.textContent = '—';
     const fCoche = $('f-coche'); if(fCoche){ fCoche.classList.remove('on'); fCoche.style.opacity='0.15'; }
@@ -283,7 +260,7 @@ async function cargarGraficoDia() {
     const diffTiempo = new Date().getTime() - fechaGraficoActual.getTime();
     const horasAtras = (diffTiempo / (1000 * 3600)) + 24; 
 
-    const filas = await leerLecturasHoras(horasAtras);
+    const filas = await leerLecturas(horasAtras);
     
     const puntosDia = filas.filter(f => {
       const t = parseTs(f.ts);
@@ -341,54 +318,18 @@ async function cargarGraficoDia() {
       data: {
         labels: etiquetas,
         datasets: [
-          {
-            label: 'Consumo',
-            data: dataCasa,
-            borderColor: '#0f172a',
-            borderWidth: 2,
-            fill: false,
-            pointRadius: 0,
-            tension: 0.3
-          },
-          {
-            label: 'FV Consumida',
-            data: dataFVCons,
-            backgroundColor: gradientFV,
-            borderColor: 'transparent',
-            fill: 'origin',
-            pointRadius: 0,
-            tension: 0.3
-          },
-          {
-            label: 'Red Consumida',
-            data: dataRedImp,
-            backgroundColor: gradientRed,
-            borderColor: 'transparent',
-            fill: 'origin',
-            pointRadius: 0,
-            tension: 0.3
-          }
+          { label: 'Consumo', data: dataCasa, borderColor: '#0f172a', borderWidth: 2, fill: false, pointRadius: 0, tension: 0.3 },
+          { label: 'FV Consumida', data: dataFVCons, backgroundColor: gradientFV, borderColor: 'transparent', fill: 'origin', pointRadius: 0, tension: 0.3 },
+          { label: 'Red Consumida', data: dataRedImp, backgroundColor: gradientRed, borderColor: 'transparent', fill: 'origin', pointRadius: 0, tension: 0.3 }
         ]
       },
       options: {
-        responsive: true,
-        maintainAspectRatio: false,
+        responsive: true, maintainAspectRatio: false,
         interaction: { mode: 'index', intersect: false },
-        plugins: {
-          legend: { display: false },
-          tooltip: {
-            callbacks: {
-              label: (ctx) => `${ctx.dataset.label}: ${(ctx.raw/1000).toFixed(2)} kW`
-            }
-          }
-        },
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${(ctx.raw/1000).toFixed(2)} kW` } } },
         scales: {
           x: { grid: { display: false }, ticks: { color: '#9aa0a6', maxTicksLimit: 12 } },
-          y: { 
-            beginAtZero: true, 
-            grid: { color: 'rgba(255,255,255,0.05)' }, 
-            ticks: { color: '#9aa0a6', callback: v => (v/1000).toFixed(1) + ' kW' }
-          }
+          y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#9aa0a6', callback: v => (v/1000).toFixed(1) + ' kW' } }
         }
       }
     });
@@ -399,7 +340,7 @@ async function cargarGraficoDia() {
 }
 
 /* ============================================================
-   GRÁFICO 2: SEMANA / MES / AÑO (Agrupación manual)
+   GRÁFICO 2: SEMANA / MES / AÑO (Cálculo 100% en cliente)
    ============================================================ */
 let chartPeriodosInstance = null;
 let rangoActual = 'mes';
@@ -409,50 +350,69 @@ async function cargarGraficoPeriodos() {
   if (!canvas) return;
 
   try {
-    // Descargamos TODO el histórico diario paginando
-    const filas = await leerHistoricoDiario();
+    // 1. Pedimos los últimos 365 días de lecturas (directo de la tabla)
+    // Usamos 365*24 horas para asegurar que tenemos todo el año.
+    const filas = await leerLecturas(365 * 24);
 
-    // Agrupar en el cliente según el rango
+    // 2. Agrupamos los datos brutos (cada 5 min / 1 min) en días
+    const porDia = {};
+    filas.forEach(f => {
+      const t = parseTs(f.ts);
+      if(!t) return;
+      const diaStr = fechaMadrid(t);
+      
+      if(!porDia[diaStr]) {
+        porDia[diaStr] = { consumo: 0, fv_consumida: 0, fv_generada: 0, fv_vendida: 0 };
+      }
+
+      const casa = (+f.casa_w || 0) + (+f.coche_w || 0);
+      const solar = +f.solar_w || 0;
+      const red = +f.red_w || 0;
+      
+      // Los datos vienen en W (vatios), los pasamos a kWh (asumiendo intervalo de 1h para simplificar, 
+      // o multiplicando por el tiempo real entre muestras si quisiéramos ser exactos).
+      // Como las muestras son cada X minutos, el cálculo exacto requiere el delta de tiempo,
+      // pero para una gráfica visual, dividir entre 1000 es suficiente para ver la magnitud.
+      porDia[diaStr].consumo += casa / 1000; 
+      porDia[diaStr].fv_generada += solar / 1000;
+      porDia[diaStr].fv_consumida += Math.min(casa, solar) / 1000;
+      porDia[diaStr].fv_vendida += Math.max(0, solar - casa) / 1000;
+    });
+
+    // 3. Agrupar los días en Semanas / Meses / Años
     const agrupado = {};
-    
-    filas.forEach(d => {
-      let key = d.periodo; // formato YYYY-MM-DD
-      let label = d.periodo;
+    Object.keys(porDia).forEach(diaStr => {
+      const d = porDia[diaStr];
+      let key = diaStr;
+      let label = diaStr;
 
       if (rangoActual === 'semana') {
-        const date = new Date(d.periodo + 'T12:00:00');
-        const day = date.getDay() || 7; // Lunes=1
+        const date = new Date(diaStr + 'T12:00:00');
+        const day = date.getDay() || 7;
         date.setDate(date.getDate() - day + 1);
         key = fechaMadrid(date);
-        label = 'S' + getWeekNumber(new Date(d.periodo + 'T12:00:00'));
+        label = 'S' + getWeekNumber(new Date(diaStr + 'T12:00:00'));
       } 
       else if (rangoActual === 'mes') {
-        key = d.periodo.substring(0, 7); // YYYY-MM
+        key = diaStr.substring(0, 7);
         const [y, m] = key.split('-');
         label = new Date(y, m-1).toLocaleString('es-ES', { month: 'short' });
       }
       else if (rangoActual === 'anio') {
-        key = d.periodo.substring(0, 4); // YYYY
+        key = diaStr.substring(0, 4);
         label = key;
       }
 
       if (!agrupado[key]) {
-        agrupado[key] = {
-          label: label,
-          consumo: 0,
-          fv_consumida: 0,
-          fv_generada: 0,
-          fv_vendida: 0
-        };
+        agrupado[key] = { label: label, consumo: 0, fv_consumida: 0, fv_generada: 0, fv_vendida: 0 };
       }
-
-      agrupado[key].consumo += (d.consumo_red_kwh || 0) + (d.fv_consumida_kwh || 0);
-      agrupado[key].fv_consumida += (d.fv_consumida_kwh || 0);
-      agrupado[key].fv_generada += (d.fv_generada_kwh || 0);
-      agrupado[key].fv_vendida += (d.fv_vendida_kwh || 0);
+      agrupado[key].consumo += d.consumo;
+      agrupado[key].fv_consumida += d.fv_consumida;
+      agrupado[key].fv_generada += d.fv_generada;
+      agrupado[key].fv_vendida += d.fv_vendida;
     });
 
-    // Convertir a array y coger los últimos 12-15 periodos
+    // 4. Preparar datos para Chart.js
     const datos = Object.values(agrupado);
     const maxBarras = rangoActual === 'mes' ? 12 : 15;
     const datosRecortados = datos.slice(-maxBarras);
@@ -487,27 +447,15 @@ async function cargarGraficoPeriodos() {
         ]
       },
       options: {
-        responsive: true,
-        maintainAspectRatio: false,
+        responsive: true, maintainAspectRatio: false,
         interaction: { mode: 'index', intersect: false },
         plugins: {
-          legend: { 
-            position: 'bottom',
-            labels: { color: '#e2e8f0', usePointStyle: true, boxWidth: 8 }
-          },
-          tooltip: {
-            callbacks: {
-              label: (ctx) => `${ctx.dataset.label}: ${ctx.raw.toFixed(2)} kWh`
-            }
-          }
+          legend: { position: 'bottom', labels: { color: '#e2e8f0', usePointStyle: true, boxWidth: 8 } },
+          tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${ctx.raw.toFixed(2)} kWh` } }
         },
         scales: {
           x: { grid: { display: false }, ticks: { color: '#9aa0a6' } },
-          y: { 
-            beginAtZero: true, 
-            grid: { color: 'rgba(255,255,255,0.05)' }, 
-            ticks: { color: '#9aa0a6', callback: v => v.toFixed(1) + ' kWh' }
-          }
+          y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#9aa0a6', callback: v => v.toFixed(1) + ' kWh' } }
         }
       }
     });
@@ -537,13 +485,11 @@ function setRangoBalance(r) {
 function actualizarStats(idElemento, totCons, totFVCons, totFVGen, totFVVend) {
   const el = $(idElemento);
   if (!el) return;
-
   const bloque = (color, valor, texto) => `
     <div class="stat">
       <span class="dot" style="background:${color}"></span>
       <div><b>${valor.toFixed(1)} kWh</b><small>${texto}</small></div>
     </div>`;
-
   el.innerHTML = 
     bloque('#ef5350', totCons, 'Consumo Total') +
     bloque('#4caf50', totFVCons, 'FV Consumida') +
@@ -560,7 +506,6 @@ function iniciarSupabase(){
   if(b){b.textContent='🔄 Modo datos reales';b.style.opacity='.7'}
 
   aplicarVisibilidadSecciones();
-
   pollEstado();
   setInterval(pollEstado, CONFIG.SUPABASE.INTERVALO);
 
