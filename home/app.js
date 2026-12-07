@@ -243,30 +243,36 @@ function toggleClass(id,c,v){const e=$(id);if(e)e.classList.toggle(c,v)}
    OCULTAR SECCIONES QUE NO APLICAN
    ============================================================ */
 function aplicarVisibilidadSecciones(){
+  // ============ SOLAR / FRONIUS ============
   if(!CONFIG.TIENE_SOLAR){
-    ['n-solar','n-fronius','g-sobrante'].forEach(id=>{
+    // Ocultar nodos SOLARES del SVG (pero NO la tarjeta entera)
+    ['n-solar','n-fronius','g-sobrante','n-bat'].forEach(id=>{
       const el=$(id); if(el) el.style.display='none';
     });
-    ['f-solar','f-export','f-import','f-export-direct'].forEach(id=>{
+
+    // Ocultar flechas y textos de flujo solar
+    ['f-solar','f-export','f-export-direct'].forEach(id=>{
       const el=$(id); if(el) el.style.display='none';
     });
     document.querySelectorAll('.wire-lbl').forEach(el=>el.style.display='none');
     document.querySelectorAll('.wire-export').forEach(el=>el.style.display='none');
+    document.querySelectorAll('path[style*="display:none"]').forEach(el=>{
+      if(el.id && (el.id.includes('bat')||el.id.includes('export'))) el.style.display='none';
+    });
 
-    const energyCard = document.querySelector('.energy-card');
-    if(energyCard){
-      energyCard.style.display='none';
-      const titulo = energyCard.previousElementSibling;
-      if(titulo && titulo.classList.contains('section-title')) titulo.style.display='none';
-    }
-
+    // Ocultar tarjeta del inversor Fronius (esa sí entera)
     document.querySelectorAll('.grid .card').forEach(el=>{
       if(el.querySelector('#fron-prod')) el.style.display='none';
     });
 
+    // Ocultar tarjeta "Energía solar" si SOLO contiene el SVG (no la nuestra)
+    // → En tu HTML, .energy-card tiene el SVG del flujo, así que la MANTENEMOS
+
+    // Ocultar series solar y venta del chart
     document.querySelectorAll('.serie-btn[data-serie="solar"]').forEach(b=>b.style.display='none');
     document.querySelectorAll('.serie-btn[data-serie="venta"]').forEach(b=>b.style.display='none');
 
+    // Ocultar barras semanales y resumen semanal
     document.querySelectorAll('.bars').forEach(bars=>{
       const card = bars.closest('.card');
       if(card) card.style.display='none';
@@ -275,6 +281,7 @@ function aplicarVisibilidadSecciones(){
       if(card.querySelector('#sem-prod')) card.style.display='none';
     });
 
+    // Ocultar impacto ambiental
     document.querySelectorAll('.section-title').forEach(t=>{
       if(t.textContent.includes('Impacto ambiental')) t.style.display='none';
     });
@@ -287,13 +294,19 @@ function aplicarVisibilidadSecciones(){
         card.style.display='none';
       }
     });
+
+    // 🔧 REORGANIZAR los nodos restantes (casa + red) para que queden centrados
+    reorganizarSVGSinSolar();
+
+    // Ocultar sliders de solar
+    document.querySelectorAll('.ctrl').forEach(el=>{
+      if(el.textContent.includes('Producción solar')) el.style.display='none';
+    });
   }
 
+  // ============ COCHE ============
   if(!CONFIG.TIENE_COCHE){
-    ['n-coche'].forEach(id=>{
-      const el=$(id); if(el) el.style.display='none';
-    });
-    ['f-coche'].forEach(id=>{
+    ['n-coche','f-coche'].forEach(id=>{
       const el=$(id); if(el) el.style.display='none';
     });
     const cardCoche = $('card-coche');
@@ -304,12 +317,80 @@ function aplicarVisibilidadSecciones(){
     document.querySelectorAll('.serie-btn[data-serie="coche"]').forEach(b=>b.style.display='none');
   }
 
+  // ============ BATERÍA ============
   if(!CONFIG.TIENE_BATERIA){
     const nBat = $('n-bat'); if(nBat) nBat.style.display='none';
     const cardBat = $('card-bat'); if(cardBat) cardBat.style.display='none';
   }
 }
 
+/* 🔧 NUEVO: recoloca los nodos SVG cuando no hay solar
+   Deja: Casa a la izquierda, Red a la derecha, con la flecha de importación entre medias.
+   El bloque "potencia sobrante" del centro se oculta.
+*/
+function reorganizarSVGSinSolar(){
+  // Mover nodo Casa al centro-izquierda (donde estaba Fronius)
+  const nCasa = $('n-casa');
+  if(nCasa){
+    // Trasladar el <g> 260px a la izquierda (de x=560 a x=300 aprox)
+    nCasa.setAttribute('transform', 'translate(-260, 0)');
+  }
+
+  // Mover nodo Red al centro-derecha (de x=820 a x=560)
+  const nRed = $('n-red');
+  if(nRed){
+    nRed.setAttribute('transform', 'translate(-260, 0)');
+  }
+
+  // Mover la flecha de importación (f-import) para que conecte Casa → Red
+  // En el layout original: f-import va de x=740 a x=820 (Fronius → Red)
+  // Ahora debe ir de x=480 a x=560 (Casa → Red)
+  const fImp = $('f-import');
+  if(fImp){
+    fImp.setAttribute('d', 'M480,130 L560,130');
+  }
+
+  // Mover la flecha casa (f-casa) para que salga del nodo solar oculto
+  // En el layout original: f-casa va de x=480 a x=560 (Fronius → Casa)
+  // Ahora no hay Fronius, así que la ocultamos
+  const fCasa = $('f-casa');
+  if(fCasa) fCasa.style.display = 'none';
+
+  // La flecha f-export también está oculta
+  const fExp = $('f-export');
+  if(fExp) fExp.style.display = 'none';
+
+  // El texto "Exportación directa FV → Red" también está oculto
+  document.querySelectorAll('.wire-export').forEach(el=>el.style.display='none');
+  document.querySelectorAll('.wire-lbl').forEach(el=>el.style.display='none');
+
+  // Ajustar el tamaño del SVG y centrar
+  const svg = document.querySelector('.energy-card .flow-svg');
+  if(svg){
+    svg.setAttribute('viewBox', '0 0 780 250');  // recortamos la parte izquierda vacía
+    svg.style.maxHeight = '380px';
+  }
+
+  // Ocultar el bloque de controles de sliders de solar (Producción)
+  const ctrls = document.querySelectorAll('.flow-controls .ctrl');
+  ctrls.forEach(c => {
+    if(c.textContent.includes('Producción solar')) c.style.display = 'none';
+  });
+
+  // Ocultar el botón de simulación
+  const btnAuto = $('btn-auto');
+  if(btnAuto) btnAuto.style.display = 'none';
+
+  // Mensaje informativo
+  const flowControls = document.querySelector('.flow-controls');
+  if(flowControls && !document.getElementById('aviso-sin-solar')){
+    const aviso = document.createElement('div');
+    aviso.id = 'aviso-sin-solar';
+    aviso.style.cssText = 'margin-top:12px;padding:10px 14px;background:rgba(79,195,247,.08);border:1px solid rgba(79,195,247,.25);border-radius:8px;font-size:12.5px;color:var(--td);text-align:center;';
+    aviso.innerHTML = 'ℹ️ No hay instalación fotovoltaica configurada. Se muestra solo el flujo de la red eléctrica hacia la vivienda.';
+    flowControls.appendChild(aviso);
+  }
+}
 /* ============================================================
    RENDER
    ============================================================ */
