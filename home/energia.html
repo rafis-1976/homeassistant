@@ -502,7 +502,11 @@ function toggleSidebar(){
   }catch(e){}
 })();
 </script>
+<!-- 1) Librería de Supabase PRIMERO -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- 2) Config (ahora sí puede usar supabase.createClient) -->
 <script src="supabase-config.js?v=9"></script>
+<!-- 3) Lógica de la app -->
 <script src="app.js?v=9"></script>
 <script src="tarifa.js?v=9"></script>
 </body>
