@@ -133,6 +133,7 @@
       <path id="f-bat-in"  class="flow rev" d="M130,200 L 130,255" style="display:none"/>
       <path id="f-bat-out" class="flow"     d="M130,200 L 130,255" style="display:none"/>
 
+      <!-- SOLAR -->
       <g class="node" id="n-solar">
         <rect class="box" x="40" y="60" width="180" height="140" rx="16"/>
         <g transform="translate(130,108)">
@@ -161,36 +162,24 @@
         <text class="val" x="130" y="186" id="v-solar">0 W</text>
       </g>
 
-                  <g class="node" id="n-fronius">
-        <!-- El recuadro que contiene el nodo -->
+      <!-- FRONIUS (Dibujo mejorado) -->
+      <g class="node" id="n-fronius">
         <rect class="box" x="300" y="60" width="180" height="140" rx="16"/>
-        
-        <!-- El dibujo del inversor (centrado y escalado) -->
         <g transform="translate(390, 100)">
-          <!-- Cuerpo principal del inversor (gris claro) -->
           <rect x="-35" y="-40" width="70" height="80" rx="6" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1"/>
-          
-          <!-- Panel inferior (gris oscuro) -->
           <rect x="-30" y="5" width="60" height="24" rx="2" fill="#475569"/>
-          
-          <!-- Pantalla LCD (azul claro) -->
           <rect x="-25" y="10" width="35" height="14" rx="1" fill="#93c5fd"/>
-          
-          <!-- Botones / LED (derecha) -->
           <rect x="15" y="5" width="15" height="24" rx="2" fill="#1e293b"/>
           <circle cx="22.5" cy="11" r="3" fill="#94a3b8"/>
           <circle cx="22.5" cy="22" r="3" fill="#94a3b8"/>
-          
-          <!-- Patas / soportes inferiores -->
           <rect x="-18" y="40" width="10" height="6" fill="#1e293b"/>
           <rect x="8" y="40" width="10" height="6" fill="#1e293b"/>
         </g>
-        
-        <!-- Textos -->
         <text class="box-name" x="390" y="162">Fronius</text>
         <text class="val" x="390" y="184" id="v-fronius">0 W</text>
       </g>
 
+      <!-- BLOQUE GRANDE SOBRANTE -->
       <g class="sobrante-g" id="g-sobrante">
         <rect class="box-sobrante" x="40" y="220" width="440" height="150" rx="16"/>
         <text class="lbl-sobrante" x="260" y="248">POTENCIA SOBRANTE</text>
@@ -199,6 +188,7 @@
         <text class="sub-sobrante" x="260" y="352" id="v-sub-sobrante">—</text>
       </g>
 
+      <!-- CASA -->
       <g class="node" id="n-casa">
         <rect class="box" x="560" y="60" width="180" height="140" rx="16"/>
         <g transform="translate(650,112)">
@@ -216,6 +206,7 @@
         <text class="val" x="650" y="186" id="v-casa">0 W</text>
       </g>
 
+      <!-- RED -->
       <g class="node" id="n-red">
         <rect class="box" x="820" y="60" width="180" height="140" rx="16"/>
         <g transform="translate(910,105)">
@@ -240,6 +231,7 @@
         <text class="val" x="910" y="186" id="v-red">0 W</text>
       </g>
 
+      <!-- COCHE -->
       <g class="node" id="n-coche">
         <rect class="box" x="560" y="240" width="180" height="90" rx="16"/>
         <g transform="translate(610,285)">
@@ -254,6 +246,7 @@
         <text class="val" x="680" y="307" text-anchor="start" id="v-coche">0 W</text>
       </g>
 
+      <!-- BATERÍA (oculta) -->
       <g class="node" id="n-bat" style="display:none">
         <rect class="box" x="40" y="240" width="180" height="90" rx="16"/>
         <g transform="translate(90,285)">
@@ -287,66 +280,44 @@
     </div>
   </div>
 
-  <!-- ===== GRÁFICA DETALLADA ===== -->
-  <div class="section-title">Detalle de energía</div>
+  <!-- ===== BALANCE ENERGÉTICO DETALLADO ===== -->
+  <div class="section-title">Balance de energía</div>
   <div class="card chart-det-card">
     <div class="card-head" style="align-items:center;flex-wrap:wrap;gap:10px">
       <div>
         <div class="card-name">Balance energético detallado</div>
-        <div class="card-sub">Pasa el ratón para ver valores</div>
+        <div class="card-sub">Desglose por días, semanas y años</div>
       </div>
       <div class="range-btns">
-        <button class="range-btn active" data-rango="24h" onclick="setRango('24h')">24 h</button>
-        <button class="range-btn" data-rango="7d" onclick="setRango('7d')">7 días</button>
+        <button class="range-btn active" data-rango="dia" onclick="setRangoBalance('dia')">Días</button>
+        <button class="range-btn" data-rango="semana" onclick="setRangoBalance('semana')">Semanas</button>
+        <button class="range-btn" data-rango="anio" onclick="setRangoBalance('anio')">Años</button>
       </div>
     </div>
 
     <div class="chart-det-wrap">
       <div class="chart-det-svg-wrap">
-        <svg id="chart-det" class="chart-det" viewBox="0 0 900 340" preserveAspectRatio="none">
+        <svg id="chart-balance" class="chart-det" viewBox="0 0 900 340" preserveAspectRatio="none">
           <defs>
-            <linearGradient id="gDetSolar" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#ffc107" stop-opacity=".35"/>
-              <stop offset="100%" stop-color="#ffc107" stop-opacity="0"/>
+            <linearGradient id="gRed" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ef5350" stop-opacity=".9"/>
+              <stop offset="100%" stop-color="#ef5350" stop-opacity=".4"/>
             </linearGradient>
-            <linearGradient id="gDetVenta" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#ffeb3b" stop-opacity=".55"/>
-              <stop offset="100%" stop-color="#ffeb3b" stop-opacity=".05"/>
+            <linearGradient id="gFVCons" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#4caf50" stop-opacity=".9"/>
+              <stop offset="100%" stop-color="#4caf50" stop-opacity=".4"/>
             </linearGradient>
           </defs>
-          <g id="chart-det-grid"></g>
-          <path id="det-area-solar" fill="url(#gDetSolar)"/>
-          <path id="det-area-venta" fill="url(#gDetVenta)"/>
-          <path id="det-line-solar" class="chart-line solar"/>
-          <path id="det-line-casa" class="chart-line casa"/>
-          <path id="det-line-coche" class="chart-line coche"/>
-          <g id="chart-det-hover" style="display:none">
-            <line id="det-cross" class="crosshair"/>
-            <circle id="det-dot-solar" class="hover-dot" fill="#ffc107" r="5"/>
-            <circle id="det-dot-casa"  class="hover-dot" fill="#4fc3f7" r="5"/>
-            <circle id="det-dot-coche" class="hover-dot" fill="#b388ff" r="5"/>
+          <g id="chart-balance-grid"></g>
+          <g id="chart-balance-bars"></g>
+          <g id="chart-balance-hover" style="display:none">
+            <line id="bal-cross" class="crosshair"/>
           </g>
         </svg>
-        <div id="chart-det-tooltip" class="chart-tooltip"></div>
+        <div id="chart-balance-tooltip" class="chart-tooltip"></div>
       </div>
 
-      <!-- ==== BOTONES DE SERIES ==== -->
-      <div class="serie-btns" id="serie-btns">
-        <button class="serie-btn active" data-serie="solar">
-          <i class="dot" style="background:#ffc107"></i> Solar
-        </button>
-        <button class="serie-btn active" data-serie="casa">
-          <i class="dot" style="background:#4fc3f7"></i> Casa
-        </button>
-        <button class="serie-btn active" data-serie="coche">
-          <i class="dot" style="background:#b388ff"></i> Coche
-        </button>
-        <button class="serie-btn active" data-serie="venta">
-          <i class="dot" style="background:#ffeb3b"></i> Excedente vendido
-        </button>
-      </div>
-
-      <div class="chart-det-stats" id="chart-det-stats"></div>
+      <div class="chart-det-stats" id="chart-balance-stats" style="grid-template-columns: repeat(4, 1fr);"></div>
     </div>
   </div>
 
@@ -513,12 +484,8 @@ function toggleSidebar(){
   }catch(e){}
 })();
 </script>
-<!-- 1) Librería de Supabase PRIMERO -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<!-- 2) Config (ahora sí puede usar supabase.createClient) -->
-<script src="supabase-config.js?v=9"></script>
-<!-- 3) Lógica de la app -->
-<script src="app.js?v=9"></script>
-<script src="tarifa.js?v=9"></script>
+<script src="supabase-config.js?v=10"></script>
+<script src="app.js?v=10"></script>
+<script src="tarifa.js?v=10"></script>
 </body>
 </html>
