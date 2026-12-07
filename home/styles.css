@@ -9,7 +9,7 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--
 .brand{display:flex;align-items:center;gap:12px;padding:0 20px 24px;border-bottom:1px solid var(--b);margin-bottom:16px;transition:padding .3s ease;min-height:64px}
 .brand-link{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;width:100%;min-width:0}
 .brand-link:hover{opacity:.85}
-.brand-icon{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--a),var(--a2));display:grid;place-items:center;font-size:20px;box-shadow:0 4px 16px rgba(79,195,247,.3);flex-shrink:0}
+.brand-icon{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#3b82f6, #6366f1);display:grid;place-items:center;font-size:20px;box-shadow:0 4px 16px rgba(79,195,247,.3);flex-shrink:0}
 .brand-text{overflow:hidden;white-space:nowrap;transition:opacity .2s ease}
 .brand h1{font-size:16px;font-weight:600;letter-spacing:.3px}
 .brand span{font-size:11px;color:var(--td)}
@@ -370,4 +370,141 @@ header.top{display:flex;justify-content:space-between;align-items:flex-start;fle
   .grid{grid-template-columns:1fr}
   .greeting h2{font-size:20px}
   .clock{display:none}
+}
+/* ============================================================
+   MODO CLARO (LIGHT THEME)
+   ============================================================ */
+
+:root {
+  /* Fondo general y paneles */
+  --bg: #f1f5f9;         /* Fondo gris muy claro */
+  --sb: #ffffff;         /* Sidebar blanco */
+  --c: #ffffff;          /* Tarjetas blancas */
+  --ch: #f8fafc;         /* Hover de tarjetas */
+  
+  /* Textos */
+  --t: #1e293b;          /* Texto principal oscuro */
+  --td: #64748b;         /* Texto secundario gris */
+  
+  /* Bordes y colores de acento */
+  --b: #e2e8f0;          /* Bordes suaves */
+  --a: #1e40af;          /* Azul oscuro (antes cian) */
+  --a2: #7c3aed;         /* Morado */
+  --on: #f59e0b;         /* Ámbar (encendido) */
+  --g: #16a34a;          /* Verde oscuro */
+  --r: #dc2626;          /* Rojo oscuro */
+}
+
+/* Ajustes de sombra para dar profundidad en modo claro */
+.card, .scene, .clock, .icon-btn, .tariff-item {
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+/* Ajustes del Sidebar */
+.sidebar {
+  border-right: 1px solid var(--b);
+}
+.nav-item:hover {
+  background: var(--ch);
+}
+.nav-item.active {
+  background: linear-gradient(90deg, rgba(30, 64, 175, 0.08), transparent);
+  border-left: 3px solid var(--a);
+  color: var(--a);
+}
+
+/* Ajustes del flujo SVG (Energía) */
+.flow-svg-cards .node .box {
+  fill: #f8fafc;
+  stroke: #cbd5e1;
+}
+.flow-svg-cards .node.act .box {
+  stroke: var(--a);
+  fill: #eff6ff;
+  filter: drop-shadow(0 0 8px rgba(30, 64, 175, 0.2));
+}
+.flow-svg-cards .box-name {
+  fill: var(--td);
+}
+.flow-svg-cards .node.act .box-name {
+  fill: var(--t);
+}
+.flow-svg-cards .val {
+  fill: var(--t);
+}
+.wire-h {
+  stroke: #cbd5e1;
+}
+
+/* Gráfica de detalle (líneas y tooltips) */
+.grid-line {
+  stroke: #e2e8f0;
+}
+.ax-lbl {
+  fill: var(--td);
+}
+.chart-tooltip {
+  background: rgba(255, 255, 255, 0.98);
+  border: 1px solid var(--b);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  color: var(--t);
+}
+.chart-tooltip b {
+  color: #000;
+}
+
+/* Barras del gráfico "Últimos 7 días" */
+.bar.solar {
+  background: linear-gradient(180deg, #f59e0b, #d97706);
+}
+.bar.cons {
+  background: linear-gradient(180deg, #3b82f6, #1d4ed8);
+}
+
+/* Tarifa eléctrica (colores de fondo) */
+.tariff-card.punta { background: #fef2f2; border-color: #fca5a5; }
+.tariff-card.llano { background: #fffbeb; border-color: #fcd34d; }
+.tariff-card.valle { background: #f0fdf4; border-color: #86efac; }
+
+/* Semáforo tarifario */
+.tariff-indicator { background: #fff; border: 2px solid var(--b); }
+.tariff-indicator.punta { background: #fef2f2; border-color: #ef4444; }
+.tariff-indicator.llano { background: #fffbeb; border-color: #f59e0b; }
+.tariff-indicator.valle { background: #f0fdf4; border-color: #22c55e; }
+.tariff-indicator.excedente { background: #f0fdf4; border-color: #16a34a; }
+
+/* Botones de rango (Días/Semanas/Meses) */
+.range-btn {
+  background: #fff;
+  border: 1px solid var(--b);
+  color: var(--td);
+}
+.range-btn.active {
+  background: #eff6ff;
+  border-color: var(--a);
+  color: var(--a);
+}
+.range-btn:hover {
+  background: #f8fafc;
+}
+
+/* Selector de fecha */
+input[type="date"] {
+  background: #fff;
+  color: var(--t);
+  border: 1px solid var(--b);
+  border-radius: 6px;
+  padding: 4px;
+}
+
+/* Textos del bloque "Potencia sobrante" */
+.sobrante-g .box-sobrante {
+  fill: #f8fafc;
+  stroke: #cbd5e1;
+}
+.sobrante-g .lbl-sobrante { fill: var(--td); }
+.sobrante-g .val-sobrante { fill: var(--a); }
+.sobrante-g.excedente .box-sobrante {
+  stroke: #16a34a;
+  fill: #f0fdf4;
 }
