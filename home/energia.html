@@ -287,8 +287,14 @@
   <div class="card chart-det-card">
     <div class="card-head" style="align-items:center;flex-wrap:wrap;gap:10px">
       <div>
-        <div class="card-name">Consumo y producción (Hoy)</div>
+        <div class="card-name" id="titulo-grafico-dia">Consumo y producción (Hoy)</div>
         <div class="card-sub">Detalle hora a hora</div>
+      </div>
+      <!-- Selector de fecha -->
+      <div style="display:flex; align-items:center; gap:8px; background:var(--surface-2); padding:4px 8px; border-radius:8px; border:1px solid var(--border);">
+        <button class="icon-btn" onclick="cambiarDia(-1)" style="font-size:18px; padding:0 8px; width:auto; height:32px; color:var(--t); background:transparent; border:none; cursor:pointer;">‹</button>
+        <input type="date" id="selector-fecha" onchange="cambiarFechaManual(this.value)" style="background:transparent; border:none; color:var(--t); font-family:inherit; font-size:14px; outline:none; cursor:pointer;">
+        <button class="icon-btn" onclick="cambiarDia(1)" style="font-size:18px; padding:0 8px; width:auto; height:32px; color:var(--t); background:transparent; border:none; cursor:pointer;">›</button>
       </div>
     </div>
     <div class="chart-det-wrap" style="position:relative; height:340px; width:100%;">
@@ -480,8 +486,8 @@ function toggleSidebar(){
 })();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="supabase-config.js?v=11"></script>
-<script src="app.js?v=11"></script>
-<script src="tarifa.js?v=11"></script>
+<script src="supabase-config.js?v=12"></script>
+<script src="app.js?v=12"></script>
+<script src="tarifa.js?v=12"></script>
 </body>
 </html>
