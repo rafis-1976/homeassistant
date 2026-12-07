@@ -280,45 +280,40 @@
     </div>
   </div>
 
-  <!-- ===== BALANCE ENERGÉTICO DETALLADO ===== -->
-  <div class="section-title">Balance de energía</div>
+  <!-- ===== NUEVAS GRÁFICAS DE ENERGÍA ===== -->
+  <div class="section-title">Análisis de energía</div>
+  
+  <!-- Gráfico 1: Día (Área apilada) -->
   <div class="card chart-det-card">
     <div class="card-head" style="align-items:center;flex-wrap:wrap;gap:10px">
       <div>
-        <div class="card-name">Balance energético detallado</div>
-        <div class="card-sub">Desglose por días, semanas y años</div>
+        <div class="card-name">Consumo y producción (Hoy)</div>
+        <div class="card-sub">Detalle hora a hora</div>
+      </div>
+    </div>
+    <div class="chart-det-wrap" style="position:relative; height:340px; width:100%;">
+      <canvas id="canvas-dia"></canvas>
+    </div>
+    <div class="chart-det-stats" id="stats-dia" style="grid-template-columns: repeat(4, 1fr); margin-top:10px;"></div>
+  </div>
+
+  <!-- Gráfico 2: Semana / Mes / Año (Barras agrupadas) -->
+  <div class="card chart-det-card">
+    <div class="card-head" style="align-items:center;flex-wrap:wrap;gap:10px">
+      <div>
+        <div class="card-name">Balance energético</div>
+        <div class="card-sub">Comparativa por periodos</div>
       </div>
       <div class="range-btns">
-        <button class="range-btn active" data-rango="dia" onclick="setRangoBalance('dia')">Días</button>
-        <button class="range-btn" data-rango="semana" onclick="setRangoBalance('semana')">Semanas</button>
-        <button class="range-btn" data-rango="anio" onclick="setRangoBalance('anio')">Años</button>
+        <button class="range-btn" data-rango="semana" onclick="setRangoBalance('semana')">Semana</button>
+        <button class="range-btn active" data-rango="mes" onclick="setRangoBalance('mes')">Mes</button>
+        <button class="range-btn" data-rango="anio" onclick="setRangoBalance('anio')">Año</button>
       </div>
     </div>
-
-    <div class="chart-det-wrap">
-      <div class="chart-det-svg-wrap">
-        <svg id="chart-balance" class="chart-det" viewBox="0 0 900 340" preserveAspectRatio="none">
-          <defs>
-            <linearGradient id="gRed" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#ef5350" stop-opacity=".9"/>
-              <stop offset="100%" stop-color="#ef5350" stop-opacity=".4"/>
-            </linearGradient>
-            <linearGradient id="gFVCons" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#4caf50" stop-opacity=".9"/>
-              <stop offset="100%" stop-color="#4caf50" stop-opacity=".4"/>
-            </linearGradient>
-          </defs>
-          <g id="chart-balance-grid"></g>
-          <g id="chart-balance-bars"></g>
-          <g id="chart-balance-hover" style="display:none">
-            <line id="bal-cross" class="crosshair"/>
-          </g>
-        </svg>
-        <div id="chart-balance-tooltip" class="chart-tooltip"></div>
-      </div>
-
-      <div class="chart-det-stats" id="chart-balance-stats" style="grid-template-columns: repeat(4, 1fr);"></div>
+    <div class="chart-det-wrap" style="position:relative; height:340px; width:100%;">
+      <canvas id="canvas-periodos"></canvas>
     </div>
+    <div class="chart-det-stats" id="stats-periodos" style="grid-template-columns: repeat(4, 1fr); margin-top:10px;"></div>
   </div>
 
   <!-- ===== DISPOSITIVOS ===== -->
@@ -484,8 +479,9 @@ function toggleSidebar(){
   }catch(e){}
 })();
 </script>
-<script src="supabase-config.js?v=10"></script>
-<script src="app.js?v=10"></script>
-<script src="tarifa.js?v=10"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="supabase-config.js?v=11"></script>
+<script src="app.js?v=11"></script>
+<script src="tarifa.js?v=11"></script>
 </body>
 </html>
